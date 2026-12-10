@@ -11,3 +11,12 @@
 - With no spec files left, `ng test` errors out ("No tests found"). Instead of keeping the boilerplate test, I added a small test that the shell renders the home link and the `<main>` landmark.
 - Added `.env*` to `.gitignore` before any Supabase keys exist.
 - Decided defaults: slots cover the whole day (48 × 7 = indexes 0–335, Monday 00:00 = 0) and the grid displays 07:00–23:00. `week_start` = Monday in local time.
+
+## 2026-12-10: Supabase env config
+
+- Added `@supabase/supabase-js` and a `SUPABASE` injection token holding the one client. Using DI rather than a global import means services can get a fake client in tests.
+- Angular can't read env vars at build time, so `scripts/set-env.mjs` writes a gitignored `environment.ts` from `SUPABASE_URL` / `SUPABASE_ANON_KEY`. It runs automatically through npm `prestart`/`prebuild`/`pretest`.
+  - Rejected: `fileReplacements` with a committed `environment.prod.ts`, because that would put the key in git. Rejected `dotenv`: Node's built-in `process.loadEnvFile` does the same with no dependency.
+  - Missing keys only warn locally (so tests run without a project) but fail the build on Netlify, so a misconfigured deploy can't go out silently.
+- Learned: the anon key is not a secret. It's in every browser bundle anyway, and the real protection is RLS. That's why the RLS migration is the next step.
+- npm 11 now blocks package install scripts by default and warned about esbuild/lmdb/@parcel/watcher. These are Angular build tooling, which already works with the prebuilt binaries, so I left them blocked.

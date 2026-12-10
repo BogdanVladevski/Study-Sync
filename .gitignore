@@ -47,3 +47,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Generated from env vars by scripts/set-env.mjs
+/src/environments/environment.ts

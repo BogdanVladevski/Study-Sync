@@ -18,7 +18,16 @@ npm start          # dev server on http://localhost:4200
 
 ## Environment variables
 
-_Added in the next step (Supabase config)._
+Copy `.env.example` to `.env` and fill in the values from Supabase (Project Settings → API):
+
+| Variable | Meaning |
+|---|---|
+| `SUPABASE_URL` | Project URL, e.g. `https://xyz.supabase.co` |
+| `SUPABASE_ANON_KEY` | Public anon key |
+
+`npm start`, `npm run build` and `npm test` first run `scripts/set-env.mjs`, which writes the gitignored `src/environments/environment.ts`. Locally a missing value only warns; on Netlify (`NETLIFY=true`) it fails the build.
+
+The anon key is shipped to the browser and is public by design. Data is protected by row-level security in Postgres, not by keeping this key secret.
 
 ## Tests
 
@@ -34,6 +43,7 @@ _Added with the Netlify setup step._
 
 - **Claude Code (Opus)**, directed by [`CLAUDE.md`](CLAUDE.md), the instruction file containing my spec and working rules.
   - Scaffolding: ran `ng new` and removed the template demo content.
+  - Env config: build-time script that turns env vars into `environment.ts`.
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.
