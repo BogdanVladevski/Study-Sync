@@ -69,3 +69,14 @@
 - Rows are separate CSS grids with identical columns instead of `display: contents`, which has a history of dropping ARIA roles in some browsers.
 - Wrote the roving tabindex by hand: the CDK `FocusKeyManager` only handles 1-D lists, not a 2-D grid. CDK will still be used for things like live announcements later.
 - Small slip: the test helper first typed its target as `Element`, so passing `document` failed type-checking; widened it to `EventTarget`.
+
+## 2026-12-10: Saving my availability
+
+- `AvailabilityService` loads the group's members and everyone's slots for one week, and saves my own slots with an `upsert` on `(member_id, week_start)`.
+- **Optimistic + debounced:** the grid updates immediately, and the save fires 500 ms after the last change, so a burst of clicks is one request.
+- **Only one save in flight.** Two parallel upserts could reach the server out of order and leave the older version stored. Edits made during a save are sent right after it finishes.
+- The pending save remembers *its own* week, so clicking "next week" within 500 ms still saves to the week that was edited (there's a test for this).
+- A failed save stays pending and shows "Not saved. Retry". Leaving the page triggers `flush()`, so the last edit isn't lost.
+- `load()` uses an increasing token: if you click through weeks quickly, a slow, older response is discarded instead of overwriting the newer week.
+- Week navigation on the group page (‹ / ›), defaulting to the current week.
+- Not done yet: Supabase responses are untyped (`any`). Generated database types would catch column-name typos; noted as a possible improvement.

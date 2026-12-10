@@ -15,5 +15,45 @@
         <span aria-live="polite" class="copied">{{ copied() ? 'Copied!' : '' }}</span>
       </div>
     </header>
+
+    <section aria-labelledby="my-availability-heading" class="availability">
+      <div class="availability__bar">
+        <h2 id="my-availability-heading">My availability</h2>
+        <nav class="week-nav" aria-label="Week">
+          <button type="button" (click)="changeWeek(-1)" aria-label="Previous week">‹</button>
+          <span aria-live="polite">
+            {{ weekStartDate() | date: 'd MMM' }} – {{ weekEnd() | date: 'd MMM y' }}
+            @if (weekStart() === thisWeek) { <span class="this-week">(this week)</span> }
+          </span>
+          <button type="button" (click)="changeWeek(1)" aria-label="Next week">›</button>
+        </nav>
+        <span class="save-state" aria-live="polite">
+          @switch (availability.saveState()) {
+            @case ('saving') { Saving… }
+            @case ('saved') { Saved }
+            @case ('error') {
+              <span class="save-state--error">Not saved.</span>
+              <button type="button" (click)="availability.flush()">Retry</button>
+            }
+          }
+        </span>
+      </div>
+      <p class="hint">Click or drag to mark when you're free. With the keyboard: arrow keys to move, Space to toggle.</p>
+
+      <app-async-state
+        [loading]="availability.loading()"
+        [error]="availability.error()"
+        loadingText="Loading availability…"
+        (retry)="reloadAvailability()"
+      >
+        <app-availability-grid
+          label="My availability"
+          [slots]="availability.mySlots()"
+          [weekStart]="weekStart()"
+          [editable]="true"
+          (slotsChange)="availability.setMySlots($event)"
+        />
+      </app-async-state>
+    </section>
   }
 </app-async-state>

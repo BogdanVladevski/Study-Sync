@@ -1,18 +1,22 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { GroupService } from '../../core/groups/group.service';
 import { GroupDetails } from '../../core/groups/group.model';
+import { AvailabilityService } from '../../core/availability/availability.service';
+import { addWeeks, dateOfDay, weekStartOf } from '../../core/scheduling/slots';
 import { AsyncState } from '../../shared/async-state/async-state';
+import { AvailabilityGrid } from '../../features/availability/availability-grid/availability-grid';
 
-/** "/groups/:id": group header + invite link. Grid, heatmap, suggestions come next. */
+/** "/groups/:id": group header, invite link and my editable availability. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe],
+  imports: [AsyncState, DatePipe, AvailabilityGrid],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })
 export class GroupPage {
   private readonly groups = inject(GroupService);
+  protected readonly availability = inject(AvailabilityService);
 
   /** Bound from the :id route param (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -23,9 +27,16 @@ export class GroupPage {
   protected readonly error = signal<string | null>(null);
   protected readonly copied = signal(false);
 
+  protected readonly thisWeek = weekStartOf(new Date());
+  protected readonly weekStart = signal(this.thisWeek);
+
   constructor() {
     // Re-runs when :id changes (navigating group -> group reuses this component).
     effect(() => void this.load(this.id()));
+    // Re-runs when the group or the week changes.
+    effect(() => void this.availability.load(this.id(), this.weekStart()));
+    // Don't lose an edit made just before leaving the page.
+    inject(DestroyRef).onDestroy(() => void this.availability.flush());
   }
 
   protected async load(id = this.id()): Promise<void> {
@@ -38,6 +49,22 @@ export class GroupPage {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  protected reloadAvailability(): void {
+    void this.availability.load(this.id(), this.weekStart());
+  }
+
+  protected changeWeek(delta: number): void {
+    this.weekStart.update((w) => addWeeks(w, delta));
+  }
+
+  protected weekEnd(): Date {
+    return dateOfDay(this.weekStart(), 6);
+  }
+
+  protected weekStartDate(): Date {
+    return dateOfDay(this.weekStart(), 0);
   }
 
   protected inviteLink(group: GroupDetails): string {
