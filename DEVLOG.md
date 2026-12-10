@@ -31,3 +31,13 @@
 - Invite code = 10 hex chars from a random UUID (~1e12 combinations), so it can't be guessed.
 - RLS test (`supabase/tests/rls_test.sql`) impersonates users by setting `request.jwt.claims` + `role authenticated`, the same way PostgREST does. Runs in `begin … rollback`, so there's no leftover test data.
 - No local Postgres (Docker wasn't running), so the agent couldn't run the SQL itself. I ran the migration and the test in the Supabase SQL editor of the real project: all checks passed.
+
+## 2026-12-10: Anonymous auth + route guards
+
+- `AuthService.ensureSession()` reuses the stored session or calls `signInAnonymously()`. It shares one in-flight promise, because two guards in the same navigation could otherwise each create a separate anonymous user (covered by a test).
+- `sessionGuard` sits on a componentless parent route, so it runs once for every page. `memberGuard` redirects non-members to `/not-a-member`, a page that explains why (including the "identity lives in this browser" caveat). The guard is only UX; RLS is the real protection.
+- A malformed group id in the URL makes Postgres return error `22P02` (invalid uuid). That's treated as "not a member" rather than a crash.
+- **AI mistake:** the first version of `memberGuard` called `inject()` after an `await`. Angular's injection context only exists synchronously, so that would have thrown at runtime. The build doesn't catch it; it was spotted in review and fixed by injecting everything first.
+- Failed navigations (e.g. offline during sign-in) show an alert with Retry in the app shell instead of a blank page.
+- Turned on `withComponentInputBinding()`: route params arrive as signal inputs (`id = input.required<string>()`) instead of going through `ActivatedRoute`.
+- Home and group pages are deliberately placeholders until the next step.

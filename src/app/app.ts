@@ -1,10 +1,34 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationError, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
 
-/** Root shell: a header plus the routed page. All real UI lives in feature components. */
+/**
+ * Root shell: a header plus the routed page.
+ * It also catches failed navigations (e.g. sign-in failed because we're offline)
+ * so the user sees an error with Retry instead of a blank page.
+ */
 @Component({
   imports: [RouterOutlet, RouterLink],
   selector: 'app-root',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  private readonly router = inject(Router);
+
+  /** URL of the navigation that failed, or null. */
+  protected readonly failedUrl = signal<string | null>(null);
+
+  constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (e instanceof NavigationStart) this.failedUrl.set(null);
+      if (e instanceof NavigationError) {
+        console.error(e.error);
+        this.failedUrl.set(e.url);
+      }
+    });
+  }
+
+  protected retry(url: string): void {
+    void this.router.navigateByUrl(url);
+  }
+}

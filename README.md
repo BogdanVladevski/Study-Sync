@@ -58,6 +58,7 @@ _Added with the Netlify setup step._
   - Scaffolding: ran `ng new` and removed the template demo content.
   - Env config: build-time script that turns env vars into `environment.ts`.
   - Database: drafted the schema, RLS policies and the SQL test proving user B can't modify user A's availability.
+  - Auth: AuthService, route guards and their tests (with a fake Supabase client).
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.

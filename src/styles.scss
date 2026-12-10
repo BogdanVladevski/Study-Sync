@@ -16,3 +16,15 @@ body {
 }
 
 main { padding: 1rem; max-width: 1200px; margin: 0 auto; }
+
+.nav-error {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #c0392b;
+  border-radius: 6px;
+  background: #fdecea;
+  p { margin: 0; }
+}
