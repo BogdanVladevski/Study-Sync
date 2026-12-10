@@ -50,7 +50,11 @@ npm test           # Vitest via ng test
 
 ## Deploy
 
-_Added with the Netlify setup step._
+Hosted on **Netlify**, auto-deployed from `main`.
+
+- Build settings live in [`netlify.toml`](netlify.toml): `npm run build`, publish `dist/study-sync/browser`, Node 26.
+- Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` under Site configuration → Environment variables. The build fails on purpose if they're missing.
+- [`public/_redirects`](public/_redirects) is the SPA fallback, so deep links such as `/join/<code>` work on refresh.
 
 ## AI tools used
 
@@ -64,6 +68,7 @@ _Added with the Netlify setup step._
   - Availability grid: slot utilities and AvailabilityGrid (pointer + keyboard) with tests.
   - Saving availability: AvailabilityService (debounced, serialized saves) and its tests.
   - Heatmap: counting function, GroupHeatmap component and tests.
+  - Deploy: Netlify config and SPA fallback.
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.

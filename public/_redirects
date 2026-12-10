@@ -1,0 +1,3 @@
+# SPA fallback: serve index.html for every path so deep links like
+# /groups/<id> or /join/<code> work on refresh instead of returning 404.
+/*  /index.html  200

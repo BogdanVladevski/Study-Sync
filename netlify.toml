@@ -1,0 +1,10 @@
+# Netlify build settings (auto-deploy from main).
+# SUPABASE_URL and SUPABASE_ANON_KEY are set in the Netlify UI
+# (Site configuration -> Environment variables), never in this file.
+[build]
+  command = "npm run build"          # prebuild runs scripts/set-env.mjs first
+  publish = "dist/study-sync/browser"
+
+[build.environment]
+  # Angular CLI 22 needs Node >= 22.22.3; match the local version.
+  NODE_VERSION = "26"

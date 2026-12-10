@@ -89,3 +89,9 @@
 - Members with nothing saved this week are listed as "Not filled in" rather than silently counted as busy, as the spec asks.
 - It's `computed` from the same signals as my grid, so my edits show up instantly. Other members' edits appear after a reload until Realtime is added (Dec 20).
 - **Mistakes:** my first test expected 2 of 3 members to be the 3rd shade, but by the thirds rule it's the 2nd; the test was wrong, not the code. The names list built with `@for` rendered stray spaces ("Bogdan,   Cveta"); joining the names in TS fixed it.
+
+## 2026-12-10: Netlify deploy setup
+
+- `netlify.toml` holds the build command, publish dir (`dist/study-sync/browser`; Angular's application builder puts the static files in `browser/`) and `NODE_VERSION = 26`, because Angular 22 doesn't build on Netlify's older default Node.
+- `public/_redirects` (`/* /index.html 200`) is the SPA fallback: without it, refreshing `/groups/<id>` or opening an invite link would 404, because those files don't exist on the server. Files in `public/` are copied into the build output as-is (checked in `dist/`).
+- Supabase keys are Netlify environment variables, not in the repo. `set-env.mjs` fails the build if they're missing.
