@@ -20,3 +20,14 @@
   - Missing keys only warn locally (so tests run without a project) but fail the build on Netlify, so a misconfigured deploy can't go out silently.
 - Learned: the anon key is not a secret. It's in every browser bundle anyway, and the real protection is RLS. That's why the RLS migration is the next step.
 - npm 11 now blocks package install scripts by default and warned about esbuild/lmdb/@parcel/watcher. These are Angular build tooling, which already works with the prebuilt binaries, so I left them blocked.
+
+## 2026-12-10: Schema + row-level security
+
+- One migration with the 4 tables, RLS on all of them, and two RPCs. Every policy has a comment explaining it.
+- **Recursion trap:** a `members` SELECT policy that queries `members` makes Postgres re-apply the policy inside itself ("infinite recursion detected in policy"). Fixed with a `security definer` helper `is_group_member()` that reads `members` without RLS.
+- **Tightened the spec:** "members insert where `user_id = auth.uid()`" alone would let anyone who knows a group's UUID join without the invite code. Direct inserts are now only allowed for the group's creator; everyone else goes through `join_group()`, which checks the code.
+- RLS controls *rows*, not *columns*: a member could have moved their own row into another group by updating `group_id`. Added column-level `UPDATE` grants (e.g. members can only update `display_name`).
+- `create_group()` is security *invoker* (RLS still applies); it only exists to make "insert group + insert me as member" one transaction. `join_group()` is security *definer* because the joiner can't see the group yet.
+- Invite code = 10 hex chars from a random UUID (~1e12 combinations), so it can't be guessed.
+- RLS test (`supabase/tests/rls_test.sql`) impersonates users by setting `request.jwt.claims` + `role authenticated`, the same way PostgREST does. Runs in `begin … rollback`, so there's no leftover test data.
+- No local Postgres (Docker wasn't running), so the agent couldn't run the SQL itself. I ran the migration and the test in the Supabase SQL editor of the real project: all checks passed.

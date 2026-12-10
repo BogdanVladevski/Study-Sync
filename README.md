@@ -29,6 +29,19 @@ Copy `.env.example` to `.env` and fill in the values from Supabase (Project Sett
 
 The anon key is shipped to the browser and is public by design. Data is protected by row-level security in Postgres, not by keeping this key secret.
 
+## Database (Supabase)
+
+1. Create a Supabase project.
+2. Authentication → Sign In / Providers → enable **Anonymous Sign-Ins**.
+3. SQL editor: run [`supabase/migrations/20261210120000_init_schema_rls.sql`](supabase/migrations/20261210120000_init_schema_rls.sql).
+4. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
+
+### Identity and security
+
+- Everyone signs in anonymously: joining a group only needs a display name, but each browser gets a real Supabase user id.
+- **Your identity is tied to this browser.** Clearing site data, using private mode or switching device makes you a *new* member, and you can no longer edit your old availability.
+- Row-level security enforces in the database that you can only change your own availability, member row and sessions. See the comments in the migration.
+
 ## Tests
 
 ```bash
@@ -44,6 +57,7 @@ _Added with the Netlify setup step._
 - **Claude Code (Opus)**, directed by [`CLAUDE.md`](CLAUDE.md), the instruction file containing my spec and working rules.
   - Scaffolding: ran `ng new` and removed the template demo content.
   - Env config: build-time script that turns env vars into `environment.ts`.
+  - Database: drafted the schema, RLS policies and the SQL test proving user B can't modify user A's availability.
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.
