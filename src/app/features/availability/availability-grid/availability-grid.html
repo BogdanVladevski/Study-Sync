@@ -10,9 +10,9 @@
   <div role="row" class="row row--header">
     <span role="columnheader" class="corner"><span class="visually-hidden">Time</span></span>
     @for (day of days; track day) {
-      <span role="columnheader" class="day-header">
+      <span role="columnheader" class="day-header" [class.today]="isToday(day)">
         <abbr [title]="dayNames[day]">{{ dayNames[day].slice(0, 3) }}</abbr>
-        <span class="date">{{ dateOf(day) | date: 'd MMM' }}</span>
+        <span class="date">{{ dateOf(day) | date: 'd' }}</span>
       </span>
     }
   </div>

@@ -64,6 +64,10 @@ export class AvailabilityGrid {
     return dateOfDay(this.weekStart(), day);
   }
 
+  protected isToday(day: number): boolean {
+    return this.dateOf(day).toDateString() === new Date().toDateString();
+  }
+
   protected cellLabel(slot: number): string {
     return `${slotLabel(slot)}, ${this.shown().has(slot) ? 'free' : 'not free'}`;
   }

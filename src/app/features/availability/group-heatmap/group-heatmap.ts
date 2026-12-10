@@ -35,13 +35,6 @@ export class GroupHeatmap {
 
   protected readonly counts = computed(() => countFreePerSlot(this.slotsByMember()));
 
-  /** Members with no saved availability this week: shown separately, not as "busy". */
-  protected readonly notFilledIn = computed(() =>
-    this.members()
-      .filter((m) => (this.slotsByMember().get(m.id)?.size ?? 0) === 0)
-      .map((m) => m.displayName)
-      .join(', '),
-  );
 
   protected level(slot: number): number {
     return shadeLevel(this.counts()[slot], this.members().length);
@@ -49,6 +42,10 @@ export class GroupHeatmap {
 
   protected dateOf(day: number): Date {
     return dateOfDay(this.weekStart(), day);
+  }
+
+  protected isToday(day: number): boolean {
+    return this.dateOf(day).toDateString() === new Date().toDateString();
   }
 
   /** "Tuesday 14:00–14:30: 2 of 3 free (Ana, Bogdan)" */

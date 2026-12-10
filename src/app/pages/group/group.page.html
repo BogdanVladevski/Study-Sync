@@ -1,70 +1,103 @@
 <app-async-state [loading]="loading()" [error]="error()" loadingText="Loading group…" (retry)="load()">
   @if (group(); as g) {
-    <header class="group-header">
+    <header class="page-header">
+      @if (g.course) { <p class="eyebrow">{{ g.course }}</p> }
       <h1>{{ g.name }}</h1>
-      <p class="meta">
-        @if (g.course) { {{ g.course }} }
-        @if (g.examDate) { · exam {{ g.examDate | date: 'EEEE d MMMM y' }} }
-      </p>
-
-      <div class="invite">
-        <label for="invite-link">Invite link</label>
-        <input id="invite-link" readonly [value]="inviteLink(g)" (focus)="$any($event.target).select()" />
-        <button type="button" (click)="copyInvite(g)">Copy</button>
-        <!-- aria-live so screen readers hear the confirmation -->
-        <span aria-live="polite" class="copied">{{ copied() ? 'Copied!' : '' }}</span>
-      </div>
+      @if (g.examDate) {
+        @let days = daysUntil(g.examDate);
+        <p class="exam">
+          <span class="pill" [class.pill--urgent]="days >= 0 && days <= 7" [class.pill--accent]="days > 7">
+            Exam {{ countdownLabel(days) }}
+          </span>
+          {{ g.examDate | date: 'EEEE, d MMMM y' }}
+        </p>
+      }
     </header>
 
-    <section aria-labelledby="my-availability-heading" class="availability">
-      <div class="availability__bar">
-        <h2 id="my-availability-heading">My availability</h2>
-        <nav class="week-nav" aria-label="Week">
-          <button type="button" (click)="changeWeek(-1)" aria-label="Previous week">‹</button>
-          <span aria-live="polite">
-            {{ weekStartDate() | date: 'd MMM' }} – {{ weekEnd() | date: 'd MMM y' }}
-            @if (weekStart() === thisWeek) { <span class="this-week">(this week)</span> }
-          </span>
-          <button type="button" (click)="changeWeek(1)" aria-label="Next week">›</button>
-        </nav>
-        <span class="save-state" aria-live="polite">
-          @switch (availability.saveState()) {
-            @case ('saving') { Saving… }
-            @case ('saved') { Saved }
-            @case ('error') {
-              <span class="save-state--error">Not saved.</span>
-              <button type="button" (click)="availability.flush()">Retry</button>
+    <div class="group-layout">
+      <div class="group-main">
+        <section aria-labelledby="my-availability-heading" class="card">
+          <div class="card__bar">
+            <div>
+              <h2 id="my-availability-heading">My availability</h2>
+              <p class="hint">Click or drag to mark when you're free. Keyboard: arrows to move, Space to toggle.</p>
+            </div>
+            <span class="save-state" aria-live="polite">
+              @switch (availability.saveState()) {
+                @case ('saving') { <span class="dot dot--saving" aria-hidden="true"></span> Saving… }
+                @case ('saved') { <span class="dot dot--saved" aria-hidden="true"></span> Saved }
+                @case ('error') {
+                  <span class="save-state--error">Not saved.</span>
+                  <button type="button" class="btn-ghost btn-small" (click)="availability.flush()">Retry</button>
+                }
+              }
+            </span>
+          </div>
+
+          <nav class="week-nav" aria-label="Week">
+            <button type="button" class="btn-ghost icon-btn" (click)="changeWeek(-1)" aria-label="Previous week">‹</button>
+            <span class="week-nav__label" aria-live="polite">
+              {{ weekStartDate() | date: 'd MMM' }} – {{ weekEnd() | date: 'd MMM y' }}
+            </span>
+            <button type="button" class="btn-ghost icon-btn" (click)="changeWeek(1)" aria-label="Next week">›</button>
+            @if (weekStart() !== thisWeek) {
+              <button type="button" class="btn-ghost btn-small" (click)="goToThisWeek()">This week</button>
             }
+          </nav>
+
+          <app-async-state
+            [loading]="availability.loading()"
+            [error]="availability.error()"
+            loadingText="Loading availability…"
+            (retry)="reloadAvailability()"
+          >
+            <app-availability-grid
+              label="My availability"
+              [slots]="availability.mySlots()"
+              [weekStart]="weekStart()"
+              [editable]="true"
+              (slotsChange)="availability.setMySlots($event)"
+            />
+          </app-async-state>
+        </section>
+
+        <section aria-labelledby="heatmap-heading" class="card">
+          <h2 id="heatmap-heading">When is the group free?</h2>
+          <p class="hint">Darker means more members are free. Hover a slot to see who.</p>
+          @if (!availability.loading() && !availability.error()) {
+            <app-group-heatmap
+              [members]="availability.members()"
+              [slotsByMember]="availability.slotsByMember()"
+              [weekStart]="weekStart()"
+            />
           }
-        </span>
+        </section>
       </div>
-      <p class="hint">Click or drag to mark when you're free. With the keyboard: arrow keys to move, Space to toggle.</p>
 
-      <app-async-state
-        [loading]="availability.loading()"
-        [error]="availability.error()"
-        loadingText="Loading availability…"
-        (retry)="reloadAvailability()"
-      >
-        <app-availability-grid
-          label="My availability"
-          [slots]="availability.mySlots()"
-          [weekStart]="weekStart()"
-          [editable]="true"
-          (slotsChange)="availability.setMySlots($event)"
-        />
-      </app-async-state>
-    </section>
+      <aside class="group-aside" aria-label="Group details">
+        <section aria-labelledby="invite-heading" class="card">
+          <h2 id="invite-heading">Invite friends</h2>
+          <p class="hint">Anyone with this link can join with just a name.</p>
+          <label for="invite-link" class="visually-hidden">Invite link</label>
+          <input id="invite-link" class="invite-input" readonly [value]="inviteLink(g)" (focus)="$any($event.target).select()" />
+          <button type="button" class="invite-btn" (click)="copyInvite(g)">
+            {{ copied() ? 'Copied!' : 'Copy invite link' }}
+          </button>
+          <!-- aria-live so screen readers hear the confirmation -->
+          <span class="visually-hidden" aria-live="polite">{{ copied() ? 'Invite link copied' : '' }}</span>
+        </section>
 
-    <section aria-labelledby="heatmap-heading" class="heatmap-section">
-      <h2 id="heatmap-heading">When is the group free?</h2>
-      @if (!availability.loading() && !availability.error()) {
-        <app-group-heatmap
-          [members]="availability.members()"
-          [slotsByMember]="availability.slotsByMember()"
-          [weekStart]="weekStart()"
-        />
-      }
-    </section>
+        <section aria-labelledby="members-heading" class="card">
+          <h2 id="members-heading">Members</h2>
+          @if (!availability.loading() && !availability.error()) {
+            <app-member-list
+              [members]="availability.members()"
+              [slotsByMember]="availability.slotsByMember()"
+              [myMemberId]="availability.me()?.id ?? null"
+            />
+          }
+        </section>
+      </aside>
+    </div>
   }
 </app-async-state>

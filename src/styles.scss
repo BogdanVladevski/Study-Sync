@@ -14,6 +14,7 @@
   --c-primary-light: #f9e7ea;
   --c-accent: oklch(79.5% 0.184 86.047); // UACS yellow-500
   --c-accent-light: #fdf3d4;
+  --c-accent-text: #6b4f00; // text on accent-light: 7:1
 
   // Neutrals (warm, to match the off-white background of the reference)
   --c-bg: #f3f0ec;
@@ -23,6 +24,7 @@
   --c-text: #1d1a17;
   --c-text-muted: #6b645c; // 5.6:1 on white: passes WCAG AA for body text
   --c-success: #1e7b45;
+  --c-success-light: #e3f3e9;
   --c-danger: var(--c-primary);
 
   // Shape
@@ -191,7 +193,7 @@ label { font-weight: 600; font-size: 0.9rem; }
   background: var(--c-surface-2);
   color: var(--c-text-muted);
 }
-.pill--accent { background: var(--c-accent-light); color: #6b4f00; }
+.pill--accent { background: var(--c-accent-light); color: var(--c-accent-text); }
 .pill--urgent { background: var(--c-primary-light); color: var(--c-primary-dark); }
 
 /* ---- Centered single-card page (join, not-a-member) ---------------------- */
@@ -212,3 +214,5 @@ label { font-weight: 600; font-size: 0.9rem; }
   background: var(--c-primary-light);
   color: var(--c-primary);
 }
+
+.btn-small { padding: 0.35rem 0.85rem; font-size: 0.82rem; }

@@ -1,0 +1,27 @@
+.summary { margin: 0 0 0.75rem; color: var(--c-text-muted); font-size: 0.85rem; }
+.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.member { display: flex; align-items: center; gap: 0.65rem; }
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--c-accent-light);
+  color: var(--c-accent-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.avatar--me { background: var(--c-primary); color: #fff; }
+.member__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.you { color: var(--c-text-muted); font-weight: 500; }
+.pill--done { background: var(--c-success-light); color: var(--c-success); }

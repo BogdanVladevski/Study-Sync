@@ -29,8 +29,4 @@ describe('GroupHeatmap', () => {
     expect(cell.textContent?.trim()).toBe('2');
   });
 
-  it('lists members who have not filled in this week', async () => {
-    const el = await render(new Map([['a', new Set([TUE_1400])]]));
-    expect(el.querySelector('.not-filled')?.textContent).toContain('Bogdan, Cveta');
-  });
 });

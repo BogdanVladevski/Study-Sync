@@ -1,0 +1,15 @@
+<p class="summary">{{ filledCount() }} of {{ rows().length }} filled in this week</p>
+<ul class="members">
+  @for (row of rows(); track row.member.id) {
+    <li class="member">
+      <span class="avatar" [class.avatar--me]="row.isMe" aria-hidden="true">{{ row.initials }}</span>
+      <span class="member__name">
+        {{ row.member.displayName }}
+        @if (row.isMe) { <span class="you">(you)</span> }
+      </span>
+      <span class="pill" [class.pill--done]="row.filledIn">
+        {{ row.filledIn ? 'Filled in' : 'Not filled in' }}
+      </span>
+    </li>
+  }
+</ul>

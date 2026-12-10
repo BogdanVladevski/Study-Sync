@@ -1,32 +1,77 @@
-.group-header h1 { margin-bottom: 0; }
-.meta { color: #555; margin-top: 0.25rem; }
-.invite {
+.exam {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  label { font-weight: 600; }
-  input { flex: 1 1 18rem; padding: 0.5rem; font: inherit; border: 1px solid #b8bcd0; border-radius: 4px; }
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  color: var(--c-text-muted);
+  font-weight: 500;
 }
-.copied { color: #1e7b34; min-width: 4rem; }
 
-.availability { margin-top: 2rem; }
-.availability__bar {
+// Main column + right panel (like the reference's profile/feed column).
+.group-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+.group-main,
+.group-aside { display: grid; gap: 1.5rem; }
+.group-aside { position: sticky; top: 2rem; }
+@media (max-width: 1200px) {
+  .group-layout { grid-template-columns: 1fr; }
+  .group-aside { position: static; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+}
+
+h2 { margin-bottom: 0.2rem; }
+.hint { margin: 0 0 1rem; color: var(--c-text-muted); font-size: 0.85rem; }
+
+.card__bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  h2 { margin: 0; }
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
 }
+.save-state {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.save-state--error { color: var(--c-primary); }
+.dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+.dot--saving { background: var(--c-accent); }
+.dot--saved { background: var(--c-success); }
+
 .week-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  button { padding: 0.25rem 0.75rem; }
+  margin-bottom: 1.25rem;
 }
-.this-week { color: #555; }
-.save-state { color: #555; min-height: 1.5rem; display: flex; gap: 0.5rem; align-items: center; }
-.save-state--error { color: #b03a2e; }
-.hint { color: #555; font-size: 0.9rem; }
+.week-nav__label {
+  min-width: 11rem;
+  text-align: center;
+  font-weight: 700;
+}
+.icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  font-size: 1.2rem;
+  line-height: 1;
+}
 
-.heatmap-section { margin-top: 2rem; }
+.invite-input {
+  width: 100%;
+  margin-bottom: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+  background: var(--c-surface-2);
+}
+.invite-btn { width: 100%; }

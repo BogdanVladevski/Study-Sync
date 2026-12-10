@@ -6,12 +6,14 @@ import { AvailabilityService } from '../../core/availability/availability.servic
 import { addWeeks, dateOfDay, weekStartOf } from '../../core/scheduling/slots';
 import { AsyncState } from '../../shared/async-state/async-state';
 import { GroupHeatmap } from '../../features/availability/group-heatmap/group-heatmap';
+import { MemberList } from '../../features/availability/member-list/member-list';
+import { countdownLabel, daysUntil } from '../../shared/dates';
 import { AvailabilityGrid } from '../../features/availability/availability-grid/availability-grid';
 
-/** "/groups/:id": group header, invite link, my editable availability and the group heatmap. */
+/** "/groups/:id": my editable availability, the group heatmap, invite link and members. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe, AvailabilityGrid, GroupHeatmap],
+  imports: [AsyncState, DatePipe, AvailabilityGrid, GroupHeatmap, MemberList],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })
@@ -27,6 +29,8 @@ export class GroupPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly copied = signal(false);
+  protected readonly daysUntil = daysUntil;
+  protected readonly countdownLabel = countdownLabel;
 
   protected readonly thisWeek = weekStartOf(new Date());
   protected readonly weekStart = signal(this.thisWeek);
@@ -58,6 +62,10 @@ export class GroupPage {
 
   protected changeWeek(delta: number): void {
     this.weekStart.update((w) => addWeeks(w, delta));
+  }
+
+  protected goToThisWeek(): void {
+    this.weekStart.set(this.thisWeek);
   }
 
   protected weekEnd(): Date {

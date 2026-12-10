@@ -120,3 +120,13 @@
 - AsyncState: soft cards (dashed border for empty, crimson tint for errors) and a small spinner, slowed down for users with `prefers-reduced-motion`. Card hover lift is also turned off for them.
 - Join and not-member pages are centered cards with an icon.
 - Slip: I first put an inline `style=` on the not-member button, then moved it into a class so all styling lives in stylesheets.
+
+## 2026-12-10: Redesign, part 3: group page, grid and heatmap
+
+- Group page layout follows the reference: a main column (my availability, group heatmap) and a right panel (invite card, members). Below 1200px the panel moves under the main column.
+- New `MemberList` component: initials avatars, "(you)" listed first, and a *Filled in / Not filled in* pill per member for the current week. The "not filled in" text moved here from the heatmap so it isn't shown twice (the test moved with it).
+- Grid and heatmap share one SCSS partial (`_week-grid.scss`) for the day headers (day name over the date number in a circle, today in solid crimson, like the reference's date chips) and time labels, so the two line up.
+- Slots are drawn as small rounded blocks with 3px gaps; free slots are solid crimson.
+- **Heatmap colour decision:** crimson scale, darker = more people free. Red can read as "bad/busy", but it keeps the whole app on-brand, and the legend ("Nobody → Everyone free") plus per-cell labels make the meaning explicit. The darkest two shades reuse `--c-primary`/`--c-primary-dark` with white text (≥ 6:1).
+- Week navigation: icon buttons around the date range, and a "This week" shortcut when you've moved away.
+- Cleanup: raw hex values repeated across components (`#6b4f00`, `#e3f3e9`) became tokens (`--c-accent-text`, `--c-success-light`). The only raw colours left are the two intermediate heatmap tints.

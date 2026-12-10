@@ -4,9 +4,9 @@
     <tr>
       <th scope="col"><span class="visually-hidden">Time</span></th>
       @for (day of days; track day) {
-        <th scope="col">
+        <th scope="col" [class.today]="isToday(day)">
           <abbr [title]="dayNames[day]">{{ dayNames[day].slice(0, 3) }}</abbr>
-          <span class="date">{{ dateOf(day) | date: 'd MMM' }}</span>
+          <span class="date">{{ dateOf(day) | date: 'd' }}</span>
         </th>
       }
     </tr>
@@ -30,11 +30,8 @@
 </table>
 
 <div class="legend" aria-hidden="true">
-  <span>Fewer free</span>
-  @for (l of legend; track l) { <span class="swatch" [class]="'swatch level-' + l"></span> }
+  <span>Nobody</span>
+  @for (l of legend; track l) { <span [class]="'swatch level-' + l"></span> }
   <span>Everyone free</span>
 </div>
 
-@if (notFilledIn(); as names) {
-  <p class="not-filled">Not filled in for this week: {{ names }}</p>
-}
