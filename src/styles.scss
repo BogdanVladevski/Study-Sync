@@ -1,0 +1,18 @@
+/* Global base styles. Component styles live next to each component. */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1a1a2e;
+  background: #f7f7fb;
+}
+
+.app-header {
+  padding: 0.75rem 1rem;
+  background: #2d3a8c;
+  .app-title { color: #fff; font-weight: 700; text-decoration: none; }
+}
+
+main { padding: 1rem; max-width: 1200px; margin: 0 auto; }
