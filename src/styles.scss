@@ -28,3 +28,15 @@ main { padding: 1rem; max-width: 1200px; margin: 0 auto; }
   background: #fdecea;
   p { margin: 0; }
 }
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: #2d3a8c;
+  color: #fff;
+  cursor: pointer;
+  &:disabled { opacity: 0.6; cursor: default; }
+  &:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+}

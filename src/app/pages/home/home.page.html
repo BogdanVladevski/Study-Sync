@@ -1,0 +1,55 @@
+<section aria-labelledby="my-groups-heading">
+  <h1 id="my-groups-heading">My groups</h1>
+  <app-async-state
+    [loading]="groups.loading()"
+    [error]="groups.error()"
+    [empty]="groups.myGroups().length === 0"
+    loadingText="Loading your groups…"
+    emptyText="You're not in any group yet. Create one below, or open an invite link from a friend."
+    (retry)="groups.loadMyGroups()"
+  >
+    <app-group-list [groups]="groups.myGroups()" />
+  </app-async-state>
+</section>
+
+<section aria-labelledby="create-heading" class="create">
+  <h2 id="create-heading">Create a group</h2>
+  <form [formGroup]="form" (ngSubmit)="create()" novalidate>
+    <div class="field">
+      <label for="g-name">Group name</label>
+      <input id="g-name" formControlName="name" autocomplete="off"
+             [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+             aria-describedby="g-name-error" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <span id="g-name-error" class="field__error">Enter a group name (max 80 characters).</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="g-course">Course <span class="optional">(optional)</span></label>
+      <input id="g-course" formControlName="course" autocomplete="off" />
+    </div>
+
+    <div class="field">
+      <label for="g-exam">Exam date <span class="optional">(optional)</span></label>
+      <input id="g-exam" type="date" formControlName="examDate" />
+    </div>
+
+    <div class="field">
+      <label for="g-me">Your display name</label>
+      <input id="g-me" formControlName="displayName" autocomplete="nickname"
+             [attr.aria-invalid]="form.controls.displayName.touched && form.controls.displayName.invalid"
+             aria-describedby="g-me-error" />
+      @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
+        <span id="g-me-error" class="field__error">Enter your name (max 40 characters).</span>
+      }
+    </div>
+
+    @if (createError(); as message) {
+      <p role="alert" class="field__error">{{ message }}</p>
+    }
+    <button type="submit" [disabled]="creating()">
+      {{ creating() ? 'Creating…' : 'Create group' }}
+    </button>
+  </form>
+</section>

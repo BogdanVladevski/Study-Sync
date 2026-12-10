@@ -1,0 +1,18 @@
+<ul class="group-list">
+  @for (group of groups(); track group.id) {
+    <li>
+      <a class="group-card" [routerLink]="['/groups', group.id]">
+        <span class="group-card__name">{{ group.name }}</span>
+        @if (group.course) {
+          <span class="group-card__course">{{ group.course }}</span>
+        }
+        <span class="group-card__meta">
+          {{ group.memberCount }} {{ group.memberCount === 1 ? 'member' : 'members' }}
+          @if (group.examDate) {
+            · exam {{ group.examDate | date: 'd MMM y' }}
+          }
+        </span>
+      </a>
+    </li>
+  }
+</ul>

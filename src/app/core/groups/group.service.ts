@@ -1,10 +1,75 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { SUPABASE } from '../supabase';
+import { GroupSummary, NewGroup } from './group.model';
 
-/** Group data access. Grows in the next steps (list, create, join). */
+/** Shape of a row from the "my groups" query below. */
+interface GroupRow {
+  id: string;
+  name: string;
+  course: string;
+  exam_date: string | null;
+  members: { count: number }[];
+}
+
+/**
+ * Group data access and the "my groups" state.
+ * State is plain signals: one list, a loading flag and an error message. Small
+ * enough that a store library (NgRx) would add ceremony without benefit.
+ */
 @Injectable({ providedIn: 'root' })
 export class GroupService {
   private readonly supabase = inject(SUPABASE);
+
+  private readonly _myGroups = signal<GroupSummary[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _error = signal<string | null>(null);
+
+  readonly myGroups = this._myGroups.asReadonly();
+  readonly loading = this._loading.asReadonly();
+  readonly error = this._error.asReadonly();
+
+  /**
+   * Loads the groups I'm in. There's no "where user_id = me" filter: RLS
+   * only returns groups I'm a member (or creator) of, so a plain select is enough.
+   */
+  async loadMyGroups(): Promise<void> {
+    this._loading.set(true);
+    this._error.set(null);
+
+    const { data, error } = await this.supabase
+      .from('groups')
+      // members(count): PostgREST counts the related member rows per group.
+      .select('id, name, course, exam_date, members(count)')
+      .order('exam_date', { ascending: true, nullsFirst: false })
+      .returns<GroupRow[]>();
+
+    if (error) {
+      this._error.set("Couldn't load your groups.");
+    } else {
+      this._myGroups.set(
+        data.map((g) => ({
+          id: g.id,
+          name: g.name,
+          course: g.course,
+          examDate: g.exam_date,
+          memberCount: g.members[0]?.count ?? 0,
+        })),
+      );
+    }
+    this._loading.set(false);
+  }
+
+  /** Creates a group and joins it as the first member; returns the new group id. */
+  async create(group: NewGroup): Promise<string> {
+    const { data, error } = await this.supabase.rpc('create_group', {
+      p_name: group.name,
+      p_course: group.course,
+      p_exam_date: group.examDate,
+      p_display_name: group.displayName,
+    });
+    if (error) throw error;
+    return data as string;
+  }
 
   /**
    * True if `userId` is a member of `groupId`.

@@ -1,0 +1,18 @@
+.state {
+  padding: 1rem;
+  border-radius: 6px;
+  margin: 0;
+}
+.state--loading,
+.state--empty {
+  color: #555;
+  background: #eef0f7;
+}
+.state--error {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  border: 1px solid #c0392b;
+  background: #fdecea;
+  p { margin: 0; }
+}

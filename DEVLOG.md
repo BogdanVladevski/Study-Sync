@@ -41,3 +41,11 @@
 - Failed navigations (e.g. offline during sign-in) show an alert with Retry in the app shell instead of a blank page.
 - Turned on `withComponentInputBinding()`: route params arrive as signal inputs (`id = input.required<string>()`) instead of going through `ActivatedRoute`.
 - Home and group pages are deliberately placeholders until the next step.
+
+## 2026-12-10: My groups + create group
+
+- `AsyncState`: one shared component for loading / error + Retry / empty / content, so no screen hand-rolls these states. Error uses `role="alert"` (announced immediately) and loading uses `role="status"` (polite). Error takes priority over loading, so a failed reload still shows the error.
+- `GroupService` holds "my groups" as three signals (list, loading, error). I considered Angular's `resource()` API, which does the same in less code, but stayed with plain signals because every step is visible and easy to explain.
+- The "my groups" query has no `user_id` filter: RLS already limits `groups` to the ones I'm in. `members(count)` lets PostgREST count members per group in the same request.
+- `GroupList` is purely presentational (input in, links out). That keeps it testable without Supabase.
+- Create form: reactive forms with validation messages linked through `aria-describedby`/`aria-invalid`. It calls the `create_group` RPC, then navigates to the new group.

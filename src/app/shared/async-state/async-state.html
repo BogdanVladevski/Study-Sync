@@ -1,0 +1,14 @@
+@if (error(); as message) {
+  <!-- role=alert: screen readers announce the error immediately -->
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button type="button" (click)="retry.emit()">Retry</button>
+  </div>
+} @else if (loading()) {
+  <!-- role=status: announced politely, without interrupting -->
+  <p class="state state--loading" role="status">{{ loadingText() }}</p>
+} @else if (empty()) {
+  <p class="state state--empty">{{ emptyText() }}</p>
+} @else {
+  <ng-content />
+}
