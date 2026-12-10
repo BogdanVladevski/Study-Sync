@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { notBlank } from '../../shared/validators';
 import { Router } from '@angular/router';
 import { GroupService } from '../../core/groups/group.service';
 import { AsyncState } from '../../shared/async-state/async-state';
@@ -17,10 +18,10 @@ export class HomePage implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.maxLength(80)]],
+    name: ['', [notBlank, Validators.maxLength(80)]],
     course: ['', Validators.maxLength(80)],
     examDate: [''],
-    displayName: ['', [Validators.required, Validators.maxLength(40)]],
+    displayName: ['', [notBlank, Validators.maxLength(40)]],
   });
 
   protected readonly creating = signal(false);

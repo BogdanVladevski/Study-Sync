@@ -1,0 +1,11 @@
+.group-header h1 { margin-bottom: 0; }
+.meta { color: #555; margin-top: 0.25rem; }
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  label { font-weight: 600; }
+  input { flex: 1 1 18rem; padding: 0.5rem; font: inherit; border: 1px solid #b8bcd0; border-radius: 4px; }
+}
+.copied { color: #1e7b34; min-width: 4rem; }

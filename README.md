@@ -60,6 +60,7 @@ _Added with the Netlify setup step._
   - Database: drafted the schema, RLS policies and the SQL test proving user B can't modify user A's availability.
   - Auth: AuthService, route guards and their tests (with a fake Supabase client).
   - My groups screen: AsyncState, GroupList, create-group form and their tests.
+  - Join flow: JoinGroup page, invite link on the group page, tests.
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.

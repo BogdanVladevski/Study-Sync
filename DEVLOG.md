@@ -49,3 +49,11 @@
 - The "my groups" query has no `user_id` filter: RLS already limits `groups` to the ones I'm in. `members(count)` lets PostgREST count members per group in the same request.
 - `GroupList` is purely presentational (input in, links out). That keeps it testable without Supabase.
 - Create form: reactive forms with validation messages linked through `aria-describedby`/`aria-invalid`. It calls the `create_group` RPC, then navigates to the new group.
+
+## 2026-12-10: Join by invite link
+
+- `/join/:inviteCode` asks only for a display name and calls `join_group()`. An unknown code is raised by the database with code `P0002`; `GroupService.join()` turns that into an `InvalidInviteError`, so the page can tell "bad link" apart from "network problem".
+- Decided not to show the group name before joining: RLS hides it, and a "preview by code" RPC would be one more way to read group data.
+- After joining, navigation uses `replaceUrl` so Back doesn't return to the join form.
+- Group page: header with name/course/exam date and a "Copy invite link" button (with an `aria-live` "Copied!" confirmation). Its details are page-local signals, not service state, because no other screen needs them.
+- **Bug found by a test:** `Validators.required` accepts `"   "`. A whitespace-only name passed the form, then the trimmed empty string was rejected by the DB check, and the user saw only a generic error. Added a shared `notBlank` validator and used it in both the join and create-group forms.

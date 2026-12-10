@@ -19,6 +19,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/group/group.page').then((m) => m.GroupPage),
       },
       {
+        path: 'join/:inviteCode',
+        title: 'Join group · Study Sync',
+        loadComponent: () =>
+          import('./features/groups/join-group/join-group').then((m) => m.JoinGroup),
+      },
+      {
         path: 'not-a-member',
         title: 'Not a member · Study Sync',
         loadComponent: () =>

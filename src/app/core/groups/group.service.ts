@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { SUPABASE } from '../supabase';
-import { GroupSummary, NewGroup } from './group.model';
+import { GroupDetails, GroupSummary, InvalidInviteError, NewGroup } from './group.model';
 
 /** Shape of a row from the "my groups" query below. */
 interface GroupRow {
@@ -69,6 +69,39 @@ export class GroupService {
     });
     if (error) throw error;
     return data as string;
+  }
+
+  /**
+   * Joins the group with this invite code under `displayName`; returns its id.
+   * Goes through the join_group() RPC because, before joining, RLS hides the
+   * group and forbids inserting my member row directly.
+   */
+  async join(inviteCode: string, displayName: string): Promise<string> {
+    const { data, error } = await this.supabase.rpc('join_group', {
+      p_invite_code: inviteCode,
+      p_display_name: displayName,
+    });
+    // P0002 is the error code join_group() raises for an unknown code.
+    if (error?.code === 'P0002') throw new InvalidInviteError();
+    if (error) throw error;
+    return data as string;
+  }
+
+  /** Loads one group's details (only works for members, enforced by RLS). */
+  async getGroup(id: string): Promise<GroupDetails> {
+    const { data, error } = await this.supabase
+      .from('groups')
+      .select('id, name, course, exam_date, invite_code')
+      .eq('id', id)
+      .single();
+    if (error) throw error;
+    return {
+      id: data.id,
+      name: data.name,
+      course: data.course,
+      examDate: data.exam_date,
+      inviteCode: data.invite_code,
+    };
   }
 
   /**

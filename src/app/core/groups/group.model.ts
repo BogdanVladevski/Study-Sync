@@ -15,3 +15,19 @@ export interface NewGroup {
   /** My display name inside the new group. */
   displayName: string;
 }
+
+/** Full details of one group, for the group page. */
+export interface GroupDetails {
+  id: string;
+  name: string;
+  course: string;
+  examDate: string | null;
+  inviteCode: string;
+}
+
+/** Thrown by GroupService.join() when no group has that invite code. */
+export class InvalidInviteError extends Error {
+  constructor() {
+    super('Invalid invite code');
+  }
+}

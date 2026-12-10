@@ -1,0 +1,19 @@
+<app-async-state [loading]="loading()" [error]="error()" loadingText="Loading group…" (retry)="load()">
+  @if (group(); as g) {
+    <header class="group-header">
+      <h1>{{ g.name }}</h1>
+      <p class="meta">
+        @if (g.course) { {{ g.course }} }
+        @if (g.examDate) { · exam {{ g.examDate | date: 'EEEE d MMMM y' }} }
+      </p>
+
+      <div class="invite">
+        <label for="invite-link">Invite link</label>
+        <input id="invite-link" readonly [value]="inviteLink(g)" (focus)="$any($event.target).select()" />
+        <button type="button" (click)="copyInvite(g)">Copy</button>
+        <!-- aria-live so screen readers hear the confirmation -->
+        <span aria-live="polite" class="copied">{{ copied() ? 'Copied!' : '' }}</span>
+      </div>
+    </header>
+  }
+</app-async-state>
