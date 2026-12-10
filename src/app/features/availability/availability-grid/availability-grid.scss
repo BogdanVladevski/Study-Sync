@@ -1,0 +1,55 @@
+// 1 time column + 7 day columns. Each row is its own CSS grid with the same
+// columns (instead of `display: contents`), so the ARIA row elements keep their role.
+$columns: 3.5rem repeat(7, minmax(2.5rem, 1fr));
+
+.grid {
+  user-select: none;
+  border: 1px solid #d5d8e8;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+// Only block browser scrolling/zooming on touch when the grid is editable,
+// otherwise a finger on someone's read-only grid couldn't scroll the page.
+.grid--editable { touch-action: none; }
+
+.row {
+  display: grid;
+  grid-template-columns: $columns;
+}
+.row--header {
+  position: sticky;
+  top: 0;
+  background: #f0f2fa;
+  border-bottom: 1px solid #d5d8e8;
+  z-index: 1;
+}
+.day-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.25rem 0;
+  font-weight: 600;
+  abbr { text-decoration: none; }
+  .date { font-weight: normal; font-size: 0.75rem; color: #555; }
+}
+.time {
+  font-size: 0.75rem;
+  color: #555;
+  padding-right: 0.25rem;
+  text-align: right;
+  transform: translateY(-0.5em); // align the label with the hour line
+}
+.cell {
+  height: 1.25rem;
+  border-left: 1px solid #eceef6;
+  border-top: 1px dotted #eceef6;
+}
+.row--hour .cell { border-top: 1px solid #d5d8e8; }
+.grid--editable .cell { cursor: pointer; }
+.cell--free { background: #3fa66b; }
+.cell:focus-visible {
+  outline: 3px solid #f5a623;
+  outline-offset: -3px;
+  position: relative;
+}

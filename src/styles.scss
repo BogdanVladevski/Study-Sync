@@ -40,3 +40,13 @@ button {
   &:disabled { opacity: 0.6; cursor: default; }
   &:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 }
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

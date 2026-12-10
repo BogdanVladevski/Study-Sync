@@ -1,0 +1,39 @@
+<div
+  class="grid"
+  role="grid"
+  [class.grid--editable]="editable()"
+  [attr.aria-label]="label()"
+  [attr.aria-readonly]="!editable()"
+  (pointermove)="onPointerMove($event)"
+  (keydown)="onKeyDown($event)"
+>
+  <div role="row" class="row row--header">
+    <span role="columnheader" class="corner"><span class="visually-hidden">Time</span></span>
+    @for (day of days; track day) {
+      <span role="columnheader" class="day-header">
+        <abbr [title]="dayNames[day]">{{ dayNames[day].slice(0, 3) }}</abbr>
+        <span class="date">{{ dateOf(day) | date: 'd MMM' }}</span>
+      </span>
+    }
+  </div>
+
+  @for (half of halfHours; track half) {
+    <div role="row" class="row" [class.row--hour]="half % 2 === 0">
+      <span role="rowheader" class="time">{{ half % 2 === 0 ? timeLabel(half) : '' }}<span class="visually-hidden">{{ half % 2 ? timeLabel(half) : '' }}</span></span>
+      @for (day of days; track day) {
+        @let slot = slotIndex(day, half);
+        <div
+          role="gridcell"
+          class="cell"
+          [class.cell--free]="shown().has(slot)"
+          [attr.data-slot]="slot"
+          [attr.aria-selected]="shown().has(slot)"
+          [attr.aria-label]="cellLabel(slot)"
+          [tabindex]="slot === focusedSlot() ? 0 : -1"
+          (pointerdown)="onPointerDown($event, slot)"
+          (focus)="focusedSlot.set(slot)"
+        ></div>
+      }
+    </div>
+  }
+</div>

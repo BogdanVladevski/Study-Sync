@@ -57,3 +57,15 @@
 - After joining, navigation uses `replaceUrl` so Back doesn't return to the join form.
 - Group page: header with name/course/exam date and a "Copy invite link" button (with an `aria-live` "Copied!" confirmation). Its details are page-local signals, not service state, because no other screen needs them.
 - **Bug found by a test:** `Validators.required` accepts `"   "`. A whitespace-only name passed the form, then the trimmed empty string was rejected by the DB check, and the user saw only a generic error. Added a shared `notBlank` validator and used it in both the join and create-group forms.
+
+## 2026-12-10: Slot utilities + AvailabilityGrid component
+
+- `core/scheduling/slots.ts` (pure TS, no Angular): slot index = `day * 48 + halfHour`, Monday 00:00 = 0, matching the DB `valid_slots` check. `weekStartOf()` uses local date fields instead of `toISOString()`, which converts to UTC and can shift the date around midnight. Tests cover Sunday → previous Monday and the year boundary.
+- `AvailabilityGrid` is presentational: slots in, `slotsChange` out, never saves. That makes it easy to test, and lets it render someone else's data read-only.
+- **Pointer:** one Pointer Events path for mouse and touch. The first cell pressed decides the mode for the whole drag (pressing a free cell erases, pressing an empty cell paints), and the result is emitted once on release, not per cell, so a drag becomes one save.
+  - **Touch gotcha:** touch pointers are implicitly captured by the element the finger started on, so every `pointermove` targets that first cell. Fix: release the capture on `pointerdown` and find the cell under the finger with `document.elementFromPoint`.
+  - `touch-action: none` only when editable, otherwise a read-only grid would block page scrolling on phones.
+- **Keyboard:** roving tabindex (one cell has `tabindex=0`), arrows move, Space/Enter toggles. ARIA: `role=grid/row/gridcell`, `aria-selected`, and labels like "Tuesday 14:00–14:30, free". Shift+arrow range selection is planned for the accessibility pass.
+- Rows are separate CSS grids with identical columns instead of `display: contents`, which has a history of dropping ARIA roles in some browsers.
+- Wrote the roving tabindex by hand: the CDK `FocusKeyManager` only handles 1-D lists, not a 2-D grid. CDK will still be used for things like live announcements later.
+- Small slip: the test helper first typed its target as `Element`, so passing `document` failed type-checking; widened it to `EventTarget`.

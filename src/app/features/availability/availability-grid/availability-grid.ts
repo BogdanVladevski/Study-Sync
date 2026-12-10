@@ -1,0 +1,154 @@
+import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  DAYS_PER_WEEK, DAY_NAMES, END_VISIBLE_HALF_HOUR, FIRST_VISIBLE_HALF_HOUR,
+  dateOfDay, dayOf, halfHourOf, slotIndex, slotLabel, timeLabel,
+} from '../../../core/scheduling/slots';
+
+type DragMode = 'add' | 'remove';
+
+/**
+ * Weekly grid of 30-minute slots: shows a set of slots and, when `editable`,
+ * lets the user change it. Presentational: it never saves anything itself;
+ * it emits the new set via `slotsChange` and the parent decides what to do.
+ *
+ * Pointer: one Pointer Events code path for mouse, touch and pen. Pressing a
+ * cell decides the mode for the whole drag: pressing a free cell paints "free",
+ * pressing a selected cell erases. Cells passed over during the drag follow that mode.
+ *
+ * Keyboard: roving tabindex (only the focused cell is in the Tab order), so
+ * Tab moves past the grid in one step and arrows move inside it. Space/Enter toggles.
+ */
+@Component({
+  selector: 'app-availability-grid',
+  imports: [DatePipe],
+  templateUrl: './availability-grid.html',
+  styleUrl: './availability-grid.scss',
+  host: {
+    // Finish a drag even if the pointer is released outside the grid.
+    '(document:pointerup)': 'endDrag()',
+    '(document:pointercancel)': 'endDrag()',
+  },
+})
+export class AvailabilityGrid {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  readonly slots = input.required<ReadonlySet<number>>();
+  readonly editable = input(false);
+  /** Monday `YYYY-MM-DD`, used to show dates in the column headers. */
+  readonly weekStart = input.required<string>();
+  /** Accessible name of the grid, e.g. "My availability". */
+  readonly label = input('Availability');
+
+  readonly slotsChange = output<ReadonlySet<number>>();
+
+  protected readonly days = Array.from({ length: DAYS_PER_WEEK }, (_, d) => d);
+  protected readonly halfHours = Array.from(
+    { length: END_VISIBLE_HALF_HOUR - FIRST_VISIBLE_HALF_HOUR },
+    (_, i) => FIRST_VISIBLE_HALF_HOUR + i,
+  );
+  protected readonly dayNames = DAY_NAMES;
+  protected readonly timeLabel = timeLabel;
+  protected readonly slotIndex = slotIndex;
+
+  /** The one cell with tabindex=0. Starts at Monday 07:00. */
+  protected readonly focusedSlot = signal(slotIndex(0, FIRST_VISIBLE_HALF_HOUR));
+
+  /** While dragging, edits go into a draft that is emitted once on release. */
+  private readonly drag = signal<{ mode: DragMode; draft: Set<number> } | null>(null);
+
+  /** What the cells show: the drag draft if dragging, otherwise the input. */
+  protected readonly shown = computed<ReadonlySet<number>>(() => this.drag()?.draft ?? this.slots());
+
+  protected dateOf(day: number): Date {
+    return dateOfDay(this.weekStart(), day);
+  }
+
+  protected cellLabel(slot: number): string {
+    return `${slotLabel(slot)}, ${this.shown().has(slot) ? 'free' : 'not free'}`;
+  }
+
+  // ---- pointer -------------------------------------------------------------
+
+  protected onPointerDown(event: PointerEvent, slot: number): void {
+    if (!this.editable() || event.button !== 0) return;
+    event.preventDefault(); // no text selection / native drag while painting
+
+    // Touch pointers are implicitly "captured" by the element they started on,
+    // so later events would all target that first cell. Releasing the capture
+    // lets us find the cell under the finger as it moves.
+    const target = event.target as Element;
+    if (target.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+
+    const mode: DragMode = this.slots().has(slot) ? 'remove' : 'add';
+    this.drag.set({ mode, draft: new Set(this.slots()) });
+    this.paint(slot);
+    this.focusCell(slot);
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    if (!this.drag()) return;
+    // elementFromPoint works the same for mouse and touch.
+    const cell = document.elementFromPoint?.(event.clientX, event.clientY)?.closest<HTMLElement>('[data-slot]');
+    if (cell && this.host.nativeElement.contains(cell)) this.paint(Number(cell.dataset['slot']));
+  }
+
+  protected endDrag(): void {
+    const drag = this.drag();
+    if (!drag) return;
+    this.drag.set(null);
+    if (!sameSet(drag.draft, this.slots())) this.slotsChange.emit(drag.draft);
+  }
+
+  private paint(slot: number): void {
+    const drag = this.drag();
+    if (!drag) return;
+    const has = drag.draft.has(slot);
+    if (drag.mode === 'add' && !has) drag.draft.add(slot);
+    else if (drag.mode === 'remove' && has) drag.draft.delete(slot);
+    else return;
+    // New Set so the computed `shown` sees a changed value and re-renders.
+    this.drag.set({ mode: drag.mode, draft: new Set(drag.draft) });
+  }
+
+  // ---- keyboard ------------------------------------------------------------
+
+  protected onKeyDown(event: KeyboardEvent): void {
+    const slot = this.focusedSlot();
+    const day = dayOf(slot);
+    const half = halfHourOf(slot);
+
+    const moves: Record<string, [number, number]> = {
+      ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    };
+    const move = moves[event.key];
+    if (move) {
+      event.preventDefault(); // don't scroll the page
+      const nextDay = clamp(day + move[0], 0, DAYS_PER_WEEK - 1);
+      const nextHalf = clamp(half + move[1], FIRST_VISIBLE_HALF_HOUR, END_VISIBLE_HALF_HOUR - 1);
+      this.focusCell(slotIndex(nextDay, nextHalf));
+      return;
+    }
+
+    if ((event.key === ' ' || event.key === 'Enter') && this.editable()) {
+      event.preventDefault();
+      const next = new Set(this.slots());
+      if (next.has(slot)) next.delete(slot);
+      else next.add(slot);
+      this.slotsChange.emit(next);
+    }
+  }
+
+  private focusCell(slot: number): void {
+    this.focusedSlot.set(slot);
+    this.host.nativeElement.querySelector<HTMLElement>(`[data-slot="${slot}"]`)?.focus();
+  }
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n));
+}
+
+function sameSet(a: ReadonlySet<number>, b: ReadonlySet<number>): boolean {
+  return a.size === b.size && [...a].every((x) => b.has(x));
+}
