@@ -4,7 +4,7 @@ Find the best time for your study group to meet before the January exams. Each m
 
 Built for the Internet Programming course at UACS.
 
-- **Deployed URL:** _not deployed yet (planned before Dec 14 checkpoint)_
+- **Deployed URL:** https://study-sync-i0ru.netlify.app/
 - **Stack:** Angular 22 (standalone, signals, strict TS), Supabase (Postgres + RLS + Realtime + anonymous auth), SCSS + CSS Grid, Vitest, Netlify.
 
 ## Setup

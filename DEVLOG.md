@@ -95,3 +95,8 @@
 - `netlify.toml` holds the build command, publish dir (`dist/study-sync/browser`; Angular's application builder puts the static files in `browser/`) and `NODE_VERSION = 26`, because Angular 22 doesn't build on Netlify's older default Node.
 - `public/_redirects` (`/* /index.html 200`) is the SPA fallback: without it, refreshing `/groups/<id>` or opening an invite link would 404, because those files don't exist on the server. Files in `public/` are copied into the build output as-is (checked in `dist/`).
 - Supabase keys are Netlify environment variables, not in the repo. `set-env.mjs` fails the build if they're missing.
+
+## 2026-12-10: Live on Netlify
+
+- Deployed at https://study-sync-i0ru.netlify.app/ with the Supabase keys set as Netlify environment variables. Checked on the live site: creating a group, joining via invite link in a private window, and refreshing on a deep link (no 404 thanks to `_redirects`).
+- All Dec 14 checkpoint items are done: setup, migration + RLS, anonymous auth, routing, groups + join, my grid saving real data, basic heatmap, deploy.
