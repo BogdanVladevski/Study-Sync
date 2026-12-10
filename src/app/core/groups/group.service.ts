@@ -68,6 +68,7 @@ export class GroupService {
       p_display_name: group.displayName,
     });
     if (error) throw error;
+    void this.loadMyGroups(); // so the sidebar lists the new group
     return data as string;
   }
 
@@ -84,6 +85,7 @@ export class GroupService {
     // P0002 is the error code join_group() raises for an unknown code.
     if (error?.code === 'P0002') throw new InvalidInviteError();
     if (error) throw error;
+    void this.loadMyGroups(); // so the sidebar lists the joined group
     return data as string;
   }
 

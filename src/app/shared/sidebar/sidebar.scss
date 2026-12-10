@@ -1,0 +1,113 @@
+:host { display: block; }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100vh;
+  padding: 1.75rem 1rem;
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border);
+  overflow-y: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0.5rem 1.75rem;
+  color: var(--c-text);
+  text-decoration: none;
+  &:hover { color: var(--c-text); }
+}
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  background: var(--c-primary);
+  color: #fff;
+  box-shadow: var(--shadow-pop);
+}
+.brand__name { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; }
+
+.nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+.nav__heading {
+  margin: 1.5rem 0.75rem 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+.nav__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  color: var(--c-text-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+  &:hover { background: var(--c-surface-2); color: var(--c-text); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  // Active item: soft crimson pill, icon chip turns solid (like the reference's active nav).
+  &.active {
+    background: var(--c-primary-light);
+    color: var(--c-primary-dark);
+    .nav__icon, .nav__badge { background: var(--c-primary); color: #fff; }
+  }
+}
+.nav__icon,
+.nav__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.nav__badge { background: var(--c-accent-light); color: #7a5a00; }
+.nav__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.identity {
+  margin: auto 0.5rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-border);
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+.identity__dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+  background: var(--c-success);
+}
+.identity__hint { display: block; margin-top: 0.2rem; }
+
+// Narrow screens: a compact top bar with just the brand and "My groups".
+@media (max-width: 900px) {
+  .sidebar {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--c-border);
+  }
+  .brand { margin: 0; }
+  .nav__heading, .nav--groups, .identity { display: none; }
+}

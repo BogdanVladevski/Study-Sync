@@ -1,16 +1,18 @@
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationError, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { Sidebar } from './shared/sidebar/sidebar';
 
 /**
- * Root shell: a header plus the routed page.
+ * Root shell: the sidebar plus the routed page.
  * It also catches failed navigations (e.g. sign-in failed because we're offline)
  * so the user sees an error with Retry instead of a blank page.
  */
 @Component({
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, Sidebar],
   selector: 'app-root',
   templateUrl: './app.html',
+  styleUrl: './app.scss',
 })
 export class App {
   private readonly router = inject(Router);

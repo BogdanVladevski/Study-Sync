@@ -1,12 +1,12 @@
-<header class="app-header">
-  <a routerLink="/" class="app-title">Study Sync</a>
-</header>
-<main>
-  @if (failedUrl(); as url) {
-    <div role="alert" class="nav-error">
-      <p>Couldn't connect to Study Sync. Check your internet connection.</p>
-      <button type="button" (click)="retry(url)">Retry</button>
-    </div>
-  }
-  <router-outlet />
-</main>
+<div class="layout">
+  <app-sidebar />
+  <main class="content">
+    @if (failedUrl(); as url) {
+      <div role="alert" class="nav-error">
+        <p>Couldn't connect to Study Sync. Check your internet connection.</p>
+        <button type="button" (click)="retry(url)">Retry</button>
+      </div>
+    }
+    <router-outlet />
+  </main>
+</div>

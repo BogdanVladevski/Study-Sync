@@ -1,0 +1,44 @@
+<nav class="sidebar" aria-label="Main">
+  <a routerLink="/" class="brand">
+    <span class="brand__mark" aria-hidden="true">
+      <!-- calendar with a check: "found a time" -->
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4.5" width="18" height="16" rx="3" /><path d="M3 9.5h18M8 3v3M16 3v3M9 15l2 2 4-4" />
+      </svg>
+    </span>
+    <span class="brand__name">Study Sync</span>
+  </a>
+
+  <ul class="nav">
+    <li>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav__item">
+        <span class="nav__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" />
+          </svg>
+        </span>
+        My groups
+      </a>
+    </li>
+  </ul>
+
+  @if (groups.myGroups().length) {
+    <h2 class="nav__heading" id="sidebar-groups">Groups</h2>
+    <ul class="nav nav--groups" aria-labelledby="sidebar-groups">
+      @for (g of groups.myGroups(); track g.id) {
+        <li>
+          <a [routerLink]="['/groups', g.id]" routerLinkActive="active" class="nav__item">
+            <span class="nav__badge" aria-hidden="true">{{ initial(g.name) }}</span>
+            <span class="nav__label">{{ g.name }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+
+  <p class="identity">
+    <span class="identity__dot" aria-hidden="true"></span>
+    Anonymous · <code>{{ shortId() }}</code>
+    <span class="identity__hint">Your identity lives in this browser.</span>
+  </p>
+</nav>

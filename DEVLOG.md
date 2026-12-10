@@ -100,3 +100,14 @@
 
 - Deployed at https://study-sync-i0ru.netlify.app/ with the Supabase keys set as Netlify environment variables. Checked on the live site: creating a group, joining via invite link in a private window, and refreshing on a deep link (no 404 thanks to `_redirects`).
 - All Dec 14 checkpoint items are done: setup, migration + RLS, anonymous auth, routing, groups + join, my grid saving real data, basic heatmap, deploy.
+
+## 2026-12-10: Redesign, part 1: UACS design tokens + sidebar shell
+
+- Decided to redesign. Layout/feel inspired by the Dribbble shot "Teacher Availability Calendar" (warm off-white background, white sidebar with pill-shaped active item, big titles, soft cards). Colours from UACS's own site.
+- **Getting the UACS colours:** the agent's web-page reader only returned the page text, with no CSS. Downloading the raw stylesheet found UACS's actual variables: `--color-primary: #b40e2c`, `--color-primary-dark: #8f0b23`, `--color-primary-light: #f9e7ea`, a yellow accent, and Gotham + Butler fonts. Gotham needs a paid licence, so I use Montserrat (a free look-alike) and Fraunces as a serif for titles, echoing Butler.
+- All colours, radii, shadows and fonts are CSS variables in `styles.scss`. Components should use them instead of raw hex values, so the next restyle is a one-file change.
+- **AI mistake:** the first focus ring was UACS yellow. It looked good but is only ~1.7:1 against white, below the 3:1 a focus indicator needs. Switched to dark crimson with a white gap.
+- Sidebar: brand, "My groups", a link per group (initial badge, active pill), and my short anonymous id ("your identity lives in this browser"). It collapses to a top bar under 900px.
+- **Gotcha:** the sidebar is outside the router outlet, so it renders *before* `sessionGuard` signs in, and the `anon` role can't read groups. It now waits for `userId()` in an `effect` before loading (tested). `create()`/`join()` reload the list so the sidebar shows new groups.
+- Bundle-size warning: the initial bundle went from 490.6 kB to 509 kB (126 kB gzipped transfer), over Angular's default 500 kB warning. Most of it is supabase-js, which the guards need at startup anyway. Raised the *warning* budget to 600 kB; the 1 MB error limit is unchanged.
+- The pages themselves still use the old colours; they're restyled in the next two steps.

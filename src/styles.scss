@@ -1,21 +1,131 @@
-/* Global base styles. Component styles live next to each component. */
+/* Global base styles + design tokens. Component styles live next to each component.
+ *
+ * Colours follow the UACS brand (taken from uacs.edu.mk's stylesheet):
+ * crimson primary #b40e2c with its dark/light variants and a yellow accent.
+ * Layout and feel (warm background, white sidebar, big titles, soft cards)
+ * are inspired by the "Teacher Availability Calendar" Dribbble shot.
+ * Components must use these variables, not raw hex values, so a restyle
+ * happens here in one place.
+ */
+:root {
+  // Brand (UACS)
+  --c-primary: #b40e2c;
+  --c-primary-dark: #8f0b23;
+  --c-primary-light: #f9e7ea;
+  --c-accent: oklch(79.5% 0.184 86.047); // UACS yellow-500
+  --c-accent-light: #fdf3d4;
+
+  // Neutrals (warm, to match the off-white background of the reference)
+  --c-bg: #f3f0ec;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8f6f3;
+  --c-border: #e9e4de;
+  --c-text: #1d1a17;
+  --c-text-muted: #6b645c; // 5.6:1 on white: passes WCAG AA for body text
+  --c-success: #1e7b45;
+  --c-danger: var(--c-primary);
+
+  // Shape
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(29 26 23 / 4%), 0 8px 24px rgb(29 26 23 / 6%);
+  --shadow-pop: 0 12px 32px rgb(180 14 44 / 22%);
+
+  // Type
+  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+
+  // Dark crimson ring with a white gap: >3:1 against white and visible around crimson buttons.
+  // (Yellow looked nicer but is only ~1.7:1 on white, too faint for a focus indicator.)
+  --focus-ring: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-primary-dark);
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color: #1a1a2e;
-  background: #f7f7fb;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
 }
 
-.app-header {
-  padding: 0.75rem 1rem;
-  background: #2d3a8c;
-  .app-title { color: #fff; font-weight: 700; text-decoration: none; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5rem; }
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+h2 { font-size: 1.15rem; font-weight: 700; }
+
+a { color: var(--c-primary); }
+a:hover { color: var(--c-primary-dark); }
+
+code {
+  font-size: 0.9em;
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
 }
 
-main { padding: 1rem; max-width: 1200px; margin: 0 auto; }
+/* ---- Buttons ----------------------------------------------------------- */
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--c-primary);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  &:hover:not(:disabled) { background: var(--c-primary-dark); color: #fff; }
+  &:active:not(:disabled) { transform: translateY(1px); }
+  &:disabled { opacity: 0.55; cursor: default; }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
+// Secondary: quiet button on white/grey surfaces.
+.btn-ghost {
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  &:hover:not(:disabled) { background: var(--c-surface-2); color: var(--c-text); }
+}
+
+/* ---- Form fields ------------------------------------------------------- */
+input:not([type='checkbox']):not([type='radio']),
+select {
+  font: inherit;
+  color: var(--c-text);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  &:focus { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 3px var(--c-primary-light); }
+  &[aria-invalid='true'] { border-color: var(--c-primary); }
+}
+label { font-weight: 600; font-size: 0.9rem; }
+
+/* ---- Cards ------------------------------------------------------------- */
+.card {
+  background: var(--c-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.5rem;
+}
 
 .nav-error {
   display: flex;
@@ -23,22 +133,10 @@ main { padding: 1rem; max-width: 1200px; margin: 0 auto; }
   align-items: center;
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
-  border: 1px solid #c0392b;
-  border-radius: 6px;
-  background: #fdecea;
+  border-radius: var(--radius-md);
+  background: var(--c-primary-light);
+  color: var(--c-primary-dark);
   p { margin: 0; }
-}
-
-button {
-  font: inherit;
-  padding: 0.5rem 1rem;
-  border: 0;
-  border-radius: 4px;
-  background: #2d3a8c;
-  color: #fff;
-  cursor: pointer;
-  &:disabled { opacity: 0.6; cursor: default; }
-  &:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
 }
 
 /* Text for screen readers only. */
