@@ -5,12 +5,13 @@ import { GroupDetails } from '../../core/groups/group.model';
 import { AvailabilityService } from '../../core/availability/availability.service';
 import { addWeeks, dateOfDay, weekStartOf } from '../../core/scheduling/slots';
 import { AsyncState } from '../../shared/async-state/async-state';
+import { GroupHeatmap } from '../../features/availability/group-heatmap/group-heatmap';
 import { AvailabilityGrid } from '../../features/availability/availability-grid/availability-grid';
 
-/** "/groups/:id": group header, invite link and my editable availability. */
+/** "/groups/:id": group header, invite link, my editable availability and the group heatmap. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe, AvailabilityGrid],
+  imports: [AsyncState, DatePipe, AvailabilityGrid, GroupHeatmap],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })

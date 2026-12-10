@@ -55,5 +55,16 @@
         />
       </app-async-state>
     </section>
+
+    <section aria-labelledby="heatmap-heading" class="heatmap-section">
+      <h2 id="heatmap-heading">When is the group free?</h2>
+      @if (!availability.loading() && !availability.error()) {
+        <app-group-heatmap
+          [members]="availability.members()"
+          [slotsByMember]="availability.slotsByMember()"
+          [weekStart]="weekStart()"
+        />
+      }
+    </section>
   }
 </app-async-state>

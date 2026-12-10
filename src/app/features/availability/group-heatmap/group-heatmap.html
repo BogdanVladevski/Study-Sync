@@ -1,0 +1,40 @@
+<table class="heatmap">
+  <caption class="visually-hidden">Number of group members free in each half hour</caption>
+  <thead>
+    <tr>
+      <th scope="col"><span class="visually-hidden">Time</span></th>
+      @for (day of days; track day) {
+        <th scope="col">
+          <abbr [title]="dayNames[day]">{{ dayNames[day].slice(0, 3) }}</abbr>
+          <span class="date">{{ dateOf(day) | date: 'd MMM' }}</span>
+        </th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (half of halfHours; track half) {
+      <tr [class.hour]="half % 2 === 0">
+        <th scope="row" class="time">
+          <span [class.visually-hidden]="half % 2 === 1">{{ timeLabel(half) }}</span>
+        </th>
+        @for (day of days; track day) {
+          @let slot = slotIndex(day, half);
+          @let label = cellLabel(slot);
+          <td [class]="'level-' + level(slot)" [attr.aria-label]="label" [title]="label">
+            <span aria-hidden="true">{{ counts()[slot] || '' }}</span>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>
+
+<div class="legend" aria-hidden="true">
+  <span>Fewer free</span>
+  @for (l of legend; track l) { <span class="swatch" [class]="'swatch level-' + l"></span> }
+  <span>Everyone free</span>
+</div>
+
+@if (notFilledIn(); as names) {
+  <p class="not-filled">Not filled in for this week: {{ names }}</p>
+}

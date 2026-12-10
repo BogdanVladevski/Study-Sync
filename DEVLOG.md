@@ -80,3 +80,12 @@
 - `load()` uses an increasing token: if you click through weeks quickly, a slow, older response is discarded instead of overwriting the newer week.
 - Week navigation on the group page (‹ / ›), defaulting to the current week.
 - Not done yet: Supabase responses are untyped (`any`). Generated database types would catch column-name typos; noted as a possible improvement.
+
+## 2026-12-10: Basic group heatmap
+
+- `countFreePerSlot()` (pure, in `core/scheduling/`) counts free members per slot. The suggestion algorithm will reuse it.
+- `shadeLevel()` maps counts to 5 shades *relative to group size*, so "3 free" means everyone in a group of 3 but not in a group of 8. Single-hue green scale, so the order reads without telling colours apart; white text on the two darkest shades for contrast.
+- The heatmap is a semantic `<table>` (column/row headers, caption), not a second interactive grid: it's read-only, and screen readers already know how to navigate tables. Each cell has a label like "Tuesday 14:00–14:30: 2 of 3 free (Ana, Bogdan)".
+- Members with nothing saved this week are listed as "Not filled in" rather than silently counted as busy, as the spec asks.
+- It's `computed` from the same signals as my grid, so my edits show up instantly. Other members' edits appear after a reload until Realtime is added (Dec 20).
+- **Mistakes:** my first test expected 2 of 3 members to be the 3rd shade, but by the thirds rule it's the 2nd; the test was wrong, not the code. The names list built with `@for` rendered stray spaces ("Bogdan,   Cveta"); joining the names in TS fixed it.

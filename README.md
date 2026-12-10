@@ -63,6 +63,7 @@ _Added with the Netlify setup step._
   - Join flow: JoinGroup page, invite link on the group page, tests.
   - Availability grid: slot utilities and AvailabilityGrid (pointer + keyboard) with tests.
   - Saving availability: AvailabilityService (debounced, serialized saves) and its tests.
+  - Heatmap: counting function, GroupHeatmap component and tests.
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.

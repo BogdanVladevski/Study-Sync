@@ -1,0 +1,56 @@
+// Sequential single-hue scale (light -> dark green), so the order is readable
+// without relying on telling different colours apart.
+$levels: (0: #ffffff, 1: #d4efdd, 2: #94d2aa, 3: #4fae74, 4: #1f7a45);
+
+.heatmap {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #d5d8e8;
+  font-size: 0.75rem;
+}
+thead th {
+  background: #f0f2fa;
+  padding: 0.25rem 0;
+  abbr { display: block; text-decoration: none; font-size: 0.9rem; }
+  .date { font-weight: normal; color: #555; }
+}
+thead th:first-child { width: 3.5rem; }
+.time {
+  font-weight: normal;
+  color: #555;
+  text-align: right;
+  padding-right: 0.25rem;
+  vertical-align: top;
+  line-height: 1;
+}
+td {
+  height: 1.25rem;
+  padding: 0;
+  text-align: center;
+  border-left: 1px solid #eceef6;
+  border-top: 1px dotted #eceef6;
+}
+tr.hour td { border-top: 1px solid #d5d8e8; }
+
+@each $level, $color in $levels {
+  .level-#{$level} { background: $color; }
+}
+// Dark shades need light text to keep the count readable (contrast).
+td.level-3, td.level-4 { color: #fff; }
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #555;
+}
+.swatch {
+  width: 1.25rem;
+  height: 0.9rem;
+  border: 1px solid #d5d8e8;
+}
+.not-filled { color: #555; font-size: 0.9rem; }
