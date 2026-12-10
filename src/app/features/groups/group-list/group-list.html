@@ -2,14 +2,24 @@
   @for (group of groups(); track group.id) {
     <li>
       <a class="group-card" [routerLink]="['/groups', group.id]">
+        <span class="group-card__top">
+          <span class="group-card__badge" aria-hidden="true">{{ initial(group.name) }}</span>
+          @if (group.examDate) {
+            @let days = daysUntil(group.examDate);
+            <!-- last week before the exam turns crimson -->
+            <span class="pill" [class.pill--urgent]="days >= 0 && days <= 7" [class.pill--accent]="days > 7">
+              Exam {{ countdownLabel(days) }}
+            </span>
+          }
+        </span>
         <span class="group-card__name">{{ group.name }}</span>
         @if (group.course) {
           <span class="group-card__course">{{ group.course }}</span>
         }
         <span class="group-card__meta">
-          {{ group.memberCount }} {{ group.memberCount === 1 ? 'member' : 'members' }}
+          <span>{{ group.memberCount }} {{ group.memberCount === 1 ? 'member' : 'members' }}</span>
           @if (group.examDate) {
-            · exam {{ group.examDate | date: 'd MMM y' }}
+            <span>· exam {{ group.examDate | date: 'd MMM y' }}</span>
           }
         </span>
       </a>

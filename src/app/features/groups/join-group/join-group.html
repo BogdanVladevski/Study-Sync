@@ -1,23 +1,30 @@
-<section class="join" aria-labelledby="join-heading">
+<section class="card center-card" aria-labelledby="join-heading">
+  <span class="center-card__icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M18 8v6M15 11h6" />
+    </svg>
+  </span>
   <h1 id="join-heading">Join a study group</h1>
-  <p>You've been invited with code <code>{{ inviteCode() }}</code>. Pick the name the group will see.</p>
+  <p class="subtitle">You've been invited with code <code>{{ inviteCode() }}</code>. Pick the name the group will see.</p>
 
-  <form [formGroup]="form" (ngSubmit)="join()" novalidate>
-    <label for="j-name">Your display name</label>
-    <input id="j-name" formControlName="displayName" autocomplete="nickname"
-           [attr.aria-invalid]="form.touched && form.invalid" aria-describedby="j-name-error" />
-    @if (form.touched && form.invalid) {
-      <span id="j-name-error" class="field__error">Enter your name (max 40 characters).</span>
-    }
+  <form class="form" [formGroup]="form" (ngSubmit)="join()" novalidate>
+    <div class="field">
+      <label for="j-name">Your display name</label>
+      <input id="j-name" formControlName="displayName" autocomplete="nickname"
+             [attr.aria-invalid]="form.touched && form.invalid" aria-describedby="j-name-error" />
+      @if (form.touched && form.invalid) {
+        <span id="j-name-error" class="field__error">Enter your name (max 40 characters).</span>
+      }
+    </div>
     @if (error(); as message) {
-      <p role="alert" class="field__error">{{ message }}</p>
+      <p role="alert" class="form-error">{{ message }}</p>
     }
     <button type="submit" [disabled]="joining()">{{ joining() ? 'Joining…' : 'Join group' }}</button>
   </form>
 
-  <p class="hint">
+  <p class="field__hint">
     Your membership is saved in this browser. Using another device or clearing
     your browser data makes you a new member.
   </p>
-  <a routerLink="/">Back to my groups</a>
+  <p><a routerLink="/">Back to my groups</a></p>
 </section>

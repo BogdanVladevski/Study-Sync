@@ -69,6 +69,7 @@ Hosted on **Netlify**, auto-deployed from `main`.
   - Saving availability: AvailabilityService (debounced, serialized saves) and its tests.
   - Heatmap: counting function, GroupHeatmap component and tests.
   - Deploy: Netlify config and SPA fallback.
+  - Redesign: UACS colour tokens (extracted from uacs.edu.mk's CSS), sidebar layout, restyled pages.
   - _More entries are added as the project progresses._
 
 All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.

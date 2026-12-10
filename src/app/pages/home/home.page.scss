@@ -1,16 +1,17 @@
+// Groups on the left, "Create a group" card on the right; stacked on narrow screens.
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 2rem;
+  align-items: start;
+}
 .create {
-  margin-top: 2rem;
-  max-width: 28rem;
+  position: sticky;
+  top: 2rem;
+  h2 { margin-bottom: 0.25rem; }
+  button[type='submit'] { width: 100%; margin-top: 0.25rem; }
 }
-form {
-  display: grid;
-  gap: 0.75rem;
+@media (max-width: 1100px) {
+  .home-layout { grid-template-columns: 1fr; }
+  .create { position: static; max-width: 32rem; }
 }
-.field {
-  display: grid;
-  gap: 0.25rem;
-  input { padding: 0.5rem; font: inherit; border: 1px solid #b8bcd0; border-radius: 4px; }
-}
-.field__error { color: #b03a2e; font-size: 0.9rem; margin: 0; }
-.optional { color: #666; font-weight: normal; }
-button[type='submit'] { justify-self: start; }

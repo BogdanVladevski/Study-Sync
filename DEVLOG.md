@@ -111,3 +111,12 @@
 - **Gotcha:** the sidebar is outside the router outlet, so it renders *before* `sessionGuard` signs in, and the `anon` role can't read groups. It now waits for `userId()` in an `effect` before loading (tested). `create()`/`join()` reload the list so the sidebar shows new groups.
 - Bundle-size warning: the initial bundle went from 490.6 kB to 509 kB (126 kB gzipped transfer), over Angular's default 500 kB warning. Most of it is supabase-js, which the guards need at startup anyway. Raised the *warning* budget to 600 kB; the 1 MB error limit is unchanged.
 - The pages themselves still use the old colours; they're restyled in the next two steps.
+
+## 2026-12-10: Redesign, part 2: home, join and not-member pages
+
+- Home: page header (eyebrow, serif title, subtitle), group cards on the left and a sticky "Create a group" card on the right, stacking below 1100px.
+- Group cards: crimson initial badge, course, member count and an **exam countdown pill** ("Exam in 41 days"), which turns crimson in the last week. `daysUntil()` (in `shared/dates.ts`) compares local calendar dates and rounds the result, so the time of day and the 23-hour day of a daylight-saving change can't make it off by one (tested).
+- Moved the form, field and error styles that were duplicated in three components into `styles.scss`, all using tokens.
+- AsyncState: soft cards (dashed border for empty, crimson tint for errors) and a small spinner, slowed down for users with `prefers-reduced-motion`. Card hover lift is also turned off for them.
+- Join and not-member pages are centered cards with an icon.
+- Slip: I first put an inline `style=` on the not-member button, then moved it into a class so all styling lives in stylesheets.

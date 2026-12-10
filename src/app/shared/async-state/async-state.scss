@@ -1,18 +1,47 @@
 .state {
-  padding: 1rem;
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin: 0;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
 }
-.state--loading,
+.state--loading { color: var(--c-text-muted); background: var(--c-surface); }
 .state--empty {
-  color: #555;
-  background: #eef0f7;
+  justify-content: center;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--c-text-muted);
+  background: var(--c-surface);
+  border: 2px dashed var(--c-border);
 }
 .state--error {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  border: 1px solid #c0392b;
-  background: #fdecea;
-  p { margin: 0; }
+  background: var(--c-primary-light);
+  color: var(--c-primary-dark);
+  p { margin: 0; flex: 1; }
+}
+.state__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--c-primary);
+  color: #fff;
+  font-weight: 700;
+}
+.spinner {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--c-primary-light);
+  border-top-color: var(--c-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
 }
