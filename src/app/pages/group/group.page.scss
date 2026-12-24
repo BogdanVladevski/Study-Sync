@@ -92,3 +92,14 @@ h2 { margin-bottom: 0.2rem; }
 .dot--live { background: var(--c-success); animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .dot--live { animation: none; } }
+
+.example-banner {
+  max-width: 48rem;
+  margin: 0.75rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--c-accent-light);
+  color: var(--c-accent-text);
+  line-height: 1.5;
+  a { color: inherit; font-weight: 700; }
+}

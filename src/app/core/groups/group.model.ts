@@ -6,6 +6,8 @@ export interface GroupSummary {
   /** ISO date `YYYY-MM-DD`, or null if the group hasn't set one. */
   examDate: string | null;
   memberCount: number;
+  /** The visitor's own "Example Group" with made-up members. */
+  isExample?: boolean;
 }
 
 export interface NewGroup {
@@ -23,6 +25,7 @@ export interface GroupDetails {
   course: string;
   examDate: string | null;
   inviteCode: string;
+  isExample?: boolean;
 }
 
 /** Thrown by GroupService.join() when no group has that invite code. */

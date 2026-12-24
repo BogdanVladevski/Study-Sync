@@ -6,11 +6,23 @@
 
 <div class="home-layout">
   <section aria-labelledby="my-groups-heading">
+    @if (onlyExample()) {
+      <p class="example-hint" role="status">
+        <strong>New here?</strong> We made you an <strong>Example Group</strong> with eight made-up classmates,
+        so you can try everything right away: mark your free time, watch the heatmap, pick a suggested time and RSVP.
+        When you're ready, create your own group.
+      </p>
+    }
+    @if (exampleError(); as message) {
+      <p role="alert" class="form-error">
+        {{ message }} <button type="button" class="btn-small" (click)="openExample()">Try again</button>
+      </p>
+    }
     <app-async-state
-      [loading]="groups.loading()"
+      [loading]="groups.loading() || preparingExample()"
       [error]="groups.error()"
       [empty]="groups.myGroups().length === 0"
-      loadingText="Loading your groups…"
+      [loadingText]="preparingExample() ? 'Setting up an example group for you…' : 'Loading your groups…'"
       emptyText="You're not in any group yet. Create one, or open an invite link from a friend."
       (retry)="groups.loadMyGroups()"
     >

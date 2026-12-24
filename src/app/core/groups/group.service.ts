@@ -9,6 +9,7 @@ interface GroupRow {
   course: string;
   exam_date: string | null;
   members: { count: number }[];
+  is_example: boolean;
 }
 
 /**
@@ -39,7 +40,7 @@ export class GroupService {
     const { data, error } = await this.supabase
       .from('groups')
       // members(count): PostgREST counts the related member rows per group.
-      .select('id, name, course, exam_date, members(count)')
+      .select('id, name, course, exam_date, is_example, members(count)')
       .order('exam_date', { ascending: true, nullsFirst: false })
       .returns<GroupRow[]>();
 
@@ -53,6 +54,7 @@ export class GroupService {
           course: g.course,
           examDate: g.exam_date,
           memberCount: g.members[0]?.count ?? 0,
+          isExample: g.is_example,
         })),
       );
     }
@@ -69,6 +71,23 @@ export class GroupService {
     });
     if (error) throw error;
     void this.loadMyGroups(); // so the sidebar lists the new group
+    return data as string;
+  }
+
+  /**
+   * My own "Example Group" with made-up members, so a first-time visitor can
+   * try everything without gathering a real group first. Created on the first
+   * call; later calls return the same group (the database makes sure of that).
+   * The server can't know my time zone, so I send my local Monday and zone.
+   */
+  async openExample(displayName: string, weekStart: string): Promise<string> {
+    const { data, error } = await this.supabase.rpc('create_example_group', {
+      p_display_name: displayName,
+      p_week_start: weekStart,
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    if (error) throw error;
+    void this.loadMyGroups();
     return data as string;
   }
 
@@ -93,7 +112,7 @@ export class GroupService {
   async getGroup(id: string): Promise<GroupDetails> {
     const { data, error } = await this.supabase
       .from('groups')
-      .select('id, name, course, exam_date, invite_code')
+      .select('id, name, course, exam_date, invite_code, is_example')
       .eq('id', id)
       .single();
     if (error) throw error;
@@ -103,6 +122,7 @@ export class GroupService {
       course: data.course,
       examDate: data.exam_date,
       inviteCode: data.invite_code,
+      isExample: data.is_example,
     };
   }
 

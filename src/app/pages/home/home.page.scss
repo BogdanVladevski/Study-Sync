@@ -15,3 +15,12 @@
   .home-layout { grid-template-columns: 1fr; }
   .create { position: static; max-width: 32rem; }
 }
+
+.example-hint {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--c-accent-light);
+  color: var(--c-accent-text);
+  line-height: 1.5;
+}

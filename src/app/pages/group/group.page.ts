@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -24,7 +25,7 @@ import { AvailabilityGrid } from '../../features/availability/availability-grid/
 /** "/groups/:id": my editable availability, the group heatmap, invite link and members. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe, FormsModule, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList, SessionCard, DayPicker],
+  imports: [AsyncState, DatePipe, FormsModule, RouterLink, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList, SessionCard, DayPicker],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })

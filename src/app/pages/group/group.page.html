@@ -3,6 +3,13 @@
     <header class="page-header">
       @if (g.course) { <p class="eyebrow">{{ g.course }}</p> }
       <h1>{{ g.name }}</h1>
+      @if (g.isExample) {
+        <p class="example-banner" role="note">
+          <strong>Example group.</strong> The other members are made up and read-only, so you can try everything
+          safely: mark your free time, see the heatmap change, schedule a suggested time and RSVP to the session.
+          <a routerLink="/">Create your own group</a> when you're ready.
+        </p>
+      }
       @if (g.examDate) {
         @let days = daysUntil(g.examDate);
         <p class="exam">

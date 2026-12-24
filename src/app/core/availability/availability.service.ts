@@ -41,7 +41,10 @@ export class AvailabilityService {
   readonly live = this._live.asReadonly();
 
   /** My member row in this group (there is exactly one, by the unique constraint). */
-  readonly me = computed(() => this._members().find((m) => m.userId === this.auth.userId()) ?? null);
+  readonly me = computed(() => {
+    const uid = this.auth.userId();
+    return (uid && this._members().find((m) => m.userId === uid)) || null;
+  });
 
   readonly mySlots = computed<ReadonlySet<number>>(() => {
     const me = this.me();
@@ -67,7 +70,7 @@ export class AvailabilityService {
     try {
       const members = await this.supabase
         .from('members')
-        .select('id, user_id, display_name')
+        .select('id, user_id, display_name, is_example')
         .eq('group_id', groupId)
         .order('created_at');
       if (members.error) throw members.error;
@@ -83,7 +86,7 @@ export class AvailabilityService {
       if (token !== this.loadToken) return; // a newer load() started meanwhile
 
       this._members.set(
-        members.data.map((m) => ({ id: m.id, userId: m.user_id, displayName: m.display_name })),
+        members.data.map((m) => ({ id: m.id, userId: m.user_id, displayName: m.display_name, isExample: m.is_example })),
       );
       const map = new Map<string, ReadonlySet<number>>();
       for (const row of availability.data) map.set(row.member_id, new Set<number>(row.slots));
@@ -218,7 +221,7 @@ export class AvailabilityService {
   private onMemberChange(event: string, row: MemberRow, old: Partial<MemberRow>): void {
     if (event === 'INSERT') {
       if (this._members().some((m) => m.id === row.id)) return;
-      this._members.update((list) => [...list, { id: row.id, userId: row.user_id, displayName: row.display_name }]);
+      this._members.update((list) => [...list, { id: row.id, userId: row.user_id, displayName: row.display_name, isExample: row.is_example }]);
     } else if (event === 'UPDATE') {
       this._members.update((list) =>
         list.map((m) => (m.id === row.id ? { ...m, displayName: row.display_name } : m)),
@@ -237,6 +240,7 @@ interface AvailabilityRow {
 
 interface MemberRow {
   id: string;
-  user_id: string;
+  user_id: string | null;
   display_name: string;
+  is_example?: boolean;
 }

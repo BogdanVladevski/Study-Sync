@@ -197,6 +197,7 @@ label { font-weight: 600; font-size: 0.9rem; }
 }
 .pill--accent { background: var(--c-accent-light); color: var(--c-accent-text); }
 .pill--urgent { background: var(--c-primary-light); color: var(--c-primary-dark); }
+.pill--example { background: var(--c-accent-light); color: var(--c-accent-text); vertical-align: middle; margin-left: 0.35rem; }
 
 /* ---- Centered single-card page (join, not-a-member) ---------------------- */
 .center-card {
