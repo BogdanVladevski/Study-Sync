@@ -35,6 +35,8 @@ declare
   code text;
   member_a uuid;
   member_b uuid;
+  member_c uuid;
+  sid uuid;
   n int;
   wk constant date := '2026-12-14'; -- a Monday
 begin
@@ -92,10 +94,44 @@ begin
   if n <> 0 then raise exception 'FAIL: B edited A''s group'; end if;
   raise notice 'PASS: B cannot edit the group';
 
+  -- RSVPs: B answers for themselves, but can't touch A's answer -------------
+  perform pg_temp.act_as(a);
+  insert into public.sessions (group_id, start_time, duration_minutes, topic)
+  values (gid, '2026-12-16 14:00+00', 60, 'Graphs') returning id into sid;
+  insert into public.rsvps (session_id, member_id, status) values (sid, member_a, 'going');
+
+  perform pg_temp.act_as(b);
+  perform public.set_rsvp(sid, 'going');
+  perform public.set_rsvp(sid, 'not_going'); -- changing your mind updates the same row
+  if (select status from public.rsvps where member_id = member_b) <> 'not_going' then
+    raise exception 'FAIL: set_rsvp did not update B''s answer';
+  end if;
+  select count(*) into n from public.rsvps where session_id = sid;
+  if n <> 2 then raise exception 'FAIL: B cannot read the session''s RSVPs'; end if;
+
+  update public.rsvps set status = 'not_going' where member_id = member_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL: B changed A''s RSVP'; end if;
+
+  delete from public.rsvps where member_id = member_a;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL: B deleted A''s RSVP'; end if;
+
+  begin
+    insert into public.rsvps (session_id, member_id, status) values (sid, member_a, 'not_going')
+    on conflict (session_id, member_id) do update set status = excluded.status;
+    raise exception 'FAIL: B answered for A';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'PASS: B can read RSVPs and answer for themselves, but not change A''s';
+
   -- A's data is untouched ------------------------------------------------------
   perform pg_temp.act_as(a);
   if (select slots from public.availability where member_id = member_a) <> '{20,21,22}' then
     raise exception 'FAIL: A''s availability was modified';
+  end if;
+  if (select status from public.rsvps where member_id = member_a) <> 'going' then
+    raise exception 'FAIL: A''s RSVP was modified';
   end if;
   raise notice 'PASS: A''s availability is unchanged';
 
@@ -110,6 +146,24 @@ begin
     raise exception 'FAIL: outsider joined without the invite code';
   exception when insufficient_privilege then
     raise notice 'PASS: outsider cannot see groups/availability or join without the code';
+  end;
+
+  -- C can't read RSVPs, and can't RSVP to A's session from C's own group ----
+  select count(*) into n from public.rsvps;
+  if n <> 0 then raise exception 'FAIL: outsider can read RSVPs'; end if;
+  perform public.create_group('Other group', '', null, 'Carol');
+  select id into member_c from public.members where user_id = c;
+  begin
+    insert into public.rsvps (session_id, member_id, status) values (sid, member_c, 'going');
+    raise exception 'FAIL: outsider RSVPed to another group''s session';
+  exception when insufficient_privilege then
+    raise notice 'PASS: outsider cannot read RSVPs or answer for another group''s session';
+  end;
+  begin
+    perform public.set_rsvp(sid, 'going');
+    raise exception 'FAIL: outsider used set_rsvp on another group''s session';
+  exception when insufficient_privilege then
+    raise notice 'PASS: set_rsvp refuses outsiders';
   end;
 
   -- A wrong invite code is refused ----------------------------------------------
