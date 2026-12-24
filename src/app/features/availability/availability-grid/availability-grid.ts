@@ -18,6 +18,9 @@ type DragMode = 'add' | 'remove';
  *
  * Keyboard: roving tabindex (only the focused cell is in the Tab order), so
  * Tab moves past the grid in one step and arrows move inside it. Space/Enter toggles.
+ * Shift+arrows select a range: the cell where you pressed Shift is the anchor,
+ * and its state (free / not free) is spread over the rectangle from the anchor
+ * to the focused cell. Mark one cell with Space, then Shift+arrow to extend it.
  */
 @Component({
   selector: 'app-availability-grid',
@@ -28,6 +31,8 @@ type DragMode = 'add' | 'remove';
     // Finish a drag even if the pointer is released outside the grid.
     '(document:pointerup)': 'endDrag()',
     '(document:pointercancel)': 'endDrag()',
+    // Releasing Shift ends a keyboard range selection.
+    '(keyup.shift)': 'rangeAnchor = null',
   },
 })
 export class AvailabilityGrid {
@@ -53,6 +58,9 @@ export class AvailabilityGrid {
 
   /** The one cell with tabindex=0. Starts at Monday 07:00. */
   protected readonly focusedSlot = signal(slotIndex(0, FIRST_VISIBLE_HALF_HOUR));
+
+  /** Start of a Shift+arrow range: the anchor cell, its state, and the slots before the range. */
+  protected rangeAnchor: { slot: number; free: boolean; base: ReadonlySet<number> } | null = null;
 
   /** While dragging, edits go into a draft that is emitted once on release. */
   private readonly drag = signal<{ mode: DragMode; draft: Set<number> } | null>(null);
@@ -130,7 +138,14 @@ export class AvailabilityGrid {
       event.preventDefault(); // don't scroll the page
       const nextDay = clamp(day + move[0], 0, DAYS_PER_WEEK - 1);
       const nextHalf = clamp(half + move[1], FIRST_VISIBLE_HALF_HOUR, END_VISIBLE_HALF_HOUR - 1);
-      this.focusCell(slotIndex(nextDay, nextHalf));
+      const next = slotIndex(nextDay, nextHalf);
+      if (event.shiftKey && this.editable()) {
+        this.rangeAnchor ??= { slot, free: this.slots().has(slot), base: this.slots() };
+        this.applyRange(this.rangeAnchor, next);
+      } else {
+        this.rangeAnchor = null;
+      }
+      this.focusCell(next);
       return;
     }
 
@@ -141,6 +156,22 @@ export class AvailabilityGrid {
       else next.add(slot);
       this.slotsChange.emit(next);
     }
+  }
+
+  /** Set every cell in the rectangle anchor..to to the anchor's state. */
+  private applyRange(anchor: { slot: number; free: boolean; base: ReadonlySet<number> }, to: number): void {
+    // Start from the slots as they were when Shift was pressed, so shrinking
+    // the range (arrowing back) restores the cells it no longer covers.
+    const next = new Set(anchor.base);
+    const [d1, d2] = [dayOf(anchor.slot), dayOf(to)].sort((a, b) => a - b);
+    const [h1, h2] = [halfHourOf(anchor.slot), halfHourOf(to)].sort((a, b) => a - b);
+    for (let d = d1; d <= d2; d++) {
+      for (let h = h1; h <= h2; h++) {
+        if (anchor.free) next.add(slotIndex(d, h));
+        else next.delete(slotIndex(d, h));
+      }
+    }
+    if (!sameSet(next, this.slots())) this.slotsChange.emit(next);
   }
 
   private focusCell(slot: number): void {

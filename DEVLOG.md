@@ -167,3 +167,11 @@
 - Sessions: any change reloads the (short) list, which is simpler than patching it.
 - Subscriptions live in an `effect` with `onCleanup`, so they're removed when you switch group or leave the page.
 - **Bug I caught in review:** a DELETE event only carries the primary key `(member_id, week_start)`. The first version deleted the member's slots from the *visible* week whatever week was deleted. Now it checks the week first (tested).
+
+## 2026-12-24: Shift+arrow range selection
+
+- Shift+arrows select a *rectangle* from the anchor (the cell where Shift was first pressed) to the focused cell, and spread the **anchor's state** over it: mark one cell free with Space, then Shift+arrow to extend it; start from an empty cell to clear a range instead. Same idea as the pointer drag, where the first cell decides paint vs. erase.
+- The range is recomputed from the slots as they were when Shift was pressed, so arrowing back shrinks it and restores the cells it no longer covers. Releasing Shift (`keyup.shift`) ends the range.
+- Every step emits one change; the 500 ms debounced save turns a quick sequence into one request.
+- Tests: rectangle fill, shrinking back, clearing from an empty anchor, and a new range after Shift is released. The test host feeds emitted slots back in as the input, like the real page does.
+- Netlify told me I've used 50% of the free build credits; every push to `main` is a build. From here I commit per step but push only once at the end.
