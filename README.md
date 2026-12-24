@@ -14,6 +14,7 @@ Built for the Internet Programming course at UACS.
 - **Live heatmap** of how many members are free in each slot, updated in real time.
 - **Suggested times:** the top 3 slots for a chosen session length and minimum attendance, with who can come, who can't and who hasn't filled in.
 - **Sessions:** confirm a suggestion with topic and location, see upcoming sessions with countdowns to them and to the exam, and open session details.
+- **RSVPs:** on a session, answer "I'm going" or "Can't make it". Everyone sees live who's coming, who isn't and who hasn't answered (with a hint if their grid says they're free). Session cards show how many are going; whoever schedules a session counts as going.
 - **Responsive:** full week on desktop, one day with day buttons on phones.
 - **Own data only:** you can see your group but can only change your own availability, enforced by row-level security in the database.
 
@@ -45,13 +46,14 @@ The anon key is shipped to the browser and is public by design. Data is protecte
 2. Authentication → Sign In / Providers → enable **Anonymous Sign-Ins**.
 3. SQL editor: run [`supabase/migrations/20261210120000_init_schema_rls.sql`](supabase/migrations/20261210120000_init_schema_rls.sql).
 4. SQL editor: run [`supabase/migrations/20261224120000_realtime.sql`](supabase/migrations/20261224120000_realtime.sql) to turn on live updates.
-5. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
+5. SQL editor: run [`supabase/migrations/20261224130000_rsvps.sql`](supabase/migrations/20261224130000_rsvps.sql) for session RSVPs.
+6. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
 
 ### Identity and security
 
 - Everyone signs in anonymously: joining a group only needs a display name, but each browser gets a real Supabase user id.
 - **Your identity is tied to this browser.** Clearing site data, using private mode or switching device makes you a *new* member, and you can no longer edit your old availability.
-- Row-level security enforces in the database that you can only change your own availability, member row and sessions. See the comments in the migration.
+- Row-level security enforces in the database that you can only change your own availability, member row, sessions and RSVPs. You answer through `set_rsvp(session, status)`, which looks up your member row from your user id, so there is no member id to forge. See the comments in the migration.
 
 ## Architecture
 
@@ -89,10 +91,11 @@ Members with nothing saved for the week are reported as "not filled in" rather t
 npm test           # Vitest via ng test: unit + component tests
 ```
 
-85 tests, including:
+93 tests, including:
 - the algorithm's edge cases: nobody free, midnight, overlapping and 30-minutes-apart candidates, members who haven't filled in, ranking and penalty;
 - the grid: keyboard navigation, Space, Shift+arrow ranges, pointer click and drag, read-only mode for another member's data, the one-day mobile view;
 - `AvailabilityService`: debounced and serialized saving, retry, live updates (other weeks, own echo, strangers);
+- RSVPs: the going / not going / no answer split, and the session page saving an answer straight away and rolling it back if refused;
 - `SuggestionList`, `SessionForm`, `SessionCard`, `JoinGroup`, `AsyncState`, the guards and `AuthService`, each against fakes (no network).
 
 The database rules are tested separately by [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql).
