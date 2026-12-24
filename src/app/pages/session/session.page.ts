@@ -1,17 +1,18 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { AvailabilityService } from '../../core/availability/availability.service';
 import { SessionService } from '../../core/sessions/session.service';
 import { Session } from '../../core/sessions/session.model';
+import { RsvpStatus, summarizeRsvps, withRsvp } from '../../core/sessions/rsvp';
 import { slotIndex, weekStartOf } from '../../core/scheduling/slots';
 import { AsyncState } from '../../shared/async-state/async-state';
 import { countdownLabel, daysUntil, toLocalIsoDate } from '../../shared/dates';
 
 /**
- * "/groups/:id/sessions/:sessionId": one session, and who said they're free
- * for it (from the availability of that session's week).
+ * "/groups/:id/sessions/:sessionId": one session, who's coming (RSVPs, live),
+ * and who said they're free for it (from the availability of that week).
  */
 @Component({
   selector: 'app-session-page',
@@ -41,6 +42,15 @@ export class SessionPage {
   protected readonly creator = computed(
     () => this.availability.members().find((m) => m.userId === this.session()?.createdBy)?.displayName ?? 'Someone',
   );
+  /** Everyone's answers, split into going / not going / no answer. */
+  protected readonly rsvps = computed(() => summarizeRsvps(this.availability.members(), this.session()?.rsvps ?? []));
+  protected readonly myStatus = computed<RsvpStatus | null>(() => {
+    const me = this.availability.me();
+    return this.session()?.rsvps.find((r) => r.memberId === me?.id)?.status ?? null;
+  });
+  protected readonly rsvpSaving = signal(false);
+  protected readonly rsvpError = signal<string | null>(null);
+
   protected readonly countdown = computed(() => countdownLabel(daysUntil(toLocalIsoDate(this.start()))));
 
   /** Members free for every half hour of the session, according to their grid. */
@@ -59,9 +69,48 @@ export class SessionPage {
       })
       .map((m) => m.displayName);
   });
+  protected readonly freeNames = computed(() => new Set(this.freeMembers()));
 
   constructor() {
     effect(() => void this.load(this.sessionId()));
+    // Live answers: when anyone (including me in another tab) answers,
+    // fetch the session again. untracked: only sessionId restarts this.
+    effect((onCleanup) => {
+      const id = this.sessionId();
+      const stop = untracked(() => this.sessions.watchRsvps(id, () => void this.refreshRsvps(id)));
+      onCleanup(stop);
+    });
+  }
+
+  private async refreshRsvps(id: string): Promise<void> {
+    try {
+      const fresh = await this.sessions.get(id);
+      if (id === this.sessionId()) this.session.update((s) => (s ? { ...s, rsvps: fresh.rsvps } : s));
+    } catch {
+      /* deleted meanwhile, or offline: keep what we show */
+    }
+  }
+
+  /**
+   * Answer "going" / "can't make it". Shown straight away (optimistic) and
+   * rolled back if the database refuses or the request fails.
+   */
+  protected async answer(status: RsvpStatus): Promise<void> {
+    const session = this.session();
+    const me = this.availability.me();
+    if (!session || !me || this.rsvpSaving()) return;
+    const before = session.rsvps;
+    this.session.set({ ...session, rsvps: withRsvp(before, me.id, status) });
+    this.rsvpSaving.set(true);
+    this.rsvpError.set(null);
+    try {
+      await this.sessions.setRsvp(session.id, status);
+    } catch {
+      this.session.update((s) => (s ? { ...s, rsvps: before } : s));
+      this.rsvpError.set("Couldn't save your answer. Please try again.");
+    } finally {
+      this.rsvpSaving.set(false);
+    }
   }
 
   protected async load(sessionId = this.sessionId()): Promise<void> {

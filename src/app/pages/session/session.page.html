@@ -30,5 +30,52 @@
         <button type="button" class="btn-ghost" (click)="remove()">Delete session</button>
       }
     </div>
+
+    <section class="card rsvp" aria-labelledby="rsvp-title">
+      <h2 id="rsvp-title">Who's coming</h2>
+
+      @if (availability.me()) {
+        <div class="rsvp__choice" role="group" aria-label="Your answer">
+          <button type="button" class="rsvp__btn rsvp__btn--yes" [attr.aria-pressed]="myStatus() === 'going'"
+                  [disabled]="rsvpSaving()" (click)="answer('going')">✓ I'm going</button>
+          <button type="button" class="rsvp__btn rsvp__btn--no" [attr.aria-pressed]="myStatus() === 'not_going'"
+                  [disabled]="rsvpSaving()" (click)="answer('not_going')">✕ Can't make it</button>
+        </div>
+      }
+      <p class="rsvp__status" aria-live="polite">
+        @switch (myStatus()) {
+          @case ('going') { You're going. }
+          @case ('not_going') { You said you can't make it. }
+          @default { You haven't answered yet. }
+        }
+      </p>
+      @if (rsvpError(); as message) { <p role="alert" class="form-error">{{ message }}</p> }
+
+      <dl class="rsvp__lists">
+        <div>
+          <dt>Going ({{ rsvps().going.length }})</dt>
+          <dd>
+            @for (m of rsvps().going; track m.id) { <span class="chip chip--yes">{{ m.displayName }}</span> }
+            @empty { Nobody yet. }
+          </dd>
+        </div>
+        <div>
+          <dt>Can't make it ({{ rsvps().notGoing.length }})</dt>
+          <dd>
+            @for (m of rsvps().notGoing; track m.id) { <span class="chip chip--no">{{ m.displayName }}</span> }
+            @empty { Nobody. }
+          </dd>
+        </div>
+        <div>
+          <dt>No answer yet ({{ rsvps().noAnswer.length }})</dt>
+          <dd>
+            @for (m of rsvps().noAnswer; track m.id) {
+              <span class="chip">{{ m.displayName }}@if (freeNames().has(m.displayName)) {<span class="chip__hint"> · free by grid</span>}</span>
+            }
+            @empty { Everyone has answered. }
+          </dd>
+        </div>
+      </dl>
+    </section>
   }
 </app-async-state>
