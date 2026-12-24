@@ -9,6 +9,7 @@ Built for the Internet Programming course at UACS.
 
 ## Features
 
+- **Example group on first visit.** A first-time visitor gets their own *Example Group* with eight made-up classmates and random availability, plus an upcoming session, so they can try the heatmap, suggestions and RSVPs without gathering a group first. The made-up members can't be edited by anyone.
 - **Groups with invite links.** Create a group (name, course, exam date) and share its link; joining needs only a display name.
 - **Weekly availability grid** of 30-minute slots (07:00–23:00): click or drag with mouse/touch, or use the keyboard (arrows, Space, Shift+arrows for a range). Saves automatically.
 - **Live heatmap** of how many members are free in each slot, updated in real time.
@@ -47,7 +48,8 @@ The anon key is shipped to the browser and is public by design. Data is protecte
 3. SQL editor: run [`supabase/migrations/20261210120000_init_schema_rls.sql`](supabase/migrations/20261210120000_init_schema_rls.sql).
 4. SQL editor: run [`supabase/migrations/20261224120000_realtime.sql`](supabase/migrations/20261224120000_realtime.sql) to turn on live updates.
 5. SQL editor: run [`supabase/migrations/20261224130000_rsvps.sql`](supabase/migrations/20261224130000_rsvps.sql) for session RSVPs.
-6. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
+6. SQL editor: run [`supabase/migrations/20261224140000_example_group.sql`](supabase/migrations/20261224140000_example_group.sql) for the example group.
+7. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
 
 ### Identity and security
 
@@ -91,11 +93,12 @@ Members with nothing saved for the week are reported as "not filled in" rather t
 npm test           # Vitest via ng test: unit + component tests
 ```
 
-93 tests, including:
+97 tests, including:
 - the algorithm's edge cases: nobody free, midnight, overlapping and 30-minutes-apart candidates, members who haven't filled in, ranking and penalty;
 - the grid: keyboard navigation, Space, Shift+arrow ranges, pointer click and drag, read-only mode for another member's data, the one-day mobile view;
 - `AvailabilityService`: debounced and serialized saving, retry, live updates (other weeks, own echo, strangers);
 - RSVPs: the going / not going / no answer split, and the session page saving an answer straight away and rolling it back if refused;
+- the home page: an example group on the first visit only, not after a failed load, and an error with retry;
 - `SuggestionList`, `SessionForm`, `SessionCard`, `JoinGroup`, `AsyncState`, the guards and `AuthService`, each against fakes (no network).
 
 The database rules are tested separately by [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql).
@@ -108,6 +111,7 @@ Semantic landmarks with a skip link, focus moved to the page after navigation, l
 
 - Identity is per browser (see above); there's no "claim with email" upgrade.
 - Times are stored in UTC and shown in each viewer's local time. The weekly grid itself is in local time, so a group spread over time zones would see shifted grids.
+- Each visitor's example group stays in the database (one per browser identity, never more). There's no clean-up job; deleting a group isn't in the app.
 - The same person in two tabs doesn't see their own edits sync between tabs (the app ignores the echo of its own saves on purpose; see DEVLOG).
 
 ## Deploy

@@ -114,3 +114,8 @@ Start with a simple version that recomputes everything on each change. Only opti
 - Slot indexes cover the full day: 48 slots/day × 7 days = 0–335 (Monday 00:00 = 0). The grid shows 07:00–23:00 by default.
 - `week_start` is the Monday of the week, in the user's local time zone.
 - No Supabase CLI locally: the RLS test is a SQL script runnable in the Supabase SQL editor inside `begin … rollback`.
+
+## Changes decided on Dec 24
+
+- **Exception to "real data only":** a first-time visitor (no groups) automatically gets their own "Example Group" with eight made-up members (first names only: Bogdan, Viktor, Andrej D., Vojdan, Dimitar, Davor, Matej, Andrej C.), random availability and one session with RSVPs, so they can try the app without creating a group. Contained: nothing is seeded by a migration; each visitor gets a private copy created on demand by `create_example_group()`; example members have no login (`user_id` null, `is_example` true), so RLS makes them read-only for everyone; the UI labels the group as an example.
+- **Extra feature:** session RSVPs ("going" / "can't make it"), own answer only, enforced by RLS.

@@ -204,3 +204,16 @@ Picked from four options (RSVPs, add-to-calendar, copy last week, study plan to 
 - Whoever schedules a session is answered as "going" right after creating it. If that fails the session is still created; they can answer on its page.
 - The "no answer" list hints "free by grid" for people whose availability covers the session, so you know whom to nudge.
 - Tests: summary helper (order, nobody answered, answers from people who left), `withRsvp`, the card's going count, and the session page (shows lists, saves, rolls back). 93 tests. Not pushed yet: the migration has to run in Supabase first, and each push costs a Netlify build.
+
+## 2026-12-24: Example group for first-time visitors
+
+Goal: someone opening the app for the first time (e.g. the professor) shouldn't have to create a group and find friends before seeing anything.
+- **This breaks a rule from my own spec** ("real data only: no seed or placeholder records"). I decided the demo is worth it and recorded the exception in CLAUDE.md. I kept it contained: no rows in any migration; each visitor gets a **private copy** made on demand; it's clearly labelled as an example.
+- First try was a one-off SQL script with fake auth users behind each member, run by hand. Dropped it: it only gave *me* a demo, not every new visitor.
+- **Made-up members have no login.** `members.user_id` became nullable, with a check that it's null *only* when `is_example` is true. No RLS policy had to change: every write policy compares `user_id` with `auth.uid()`, and NULL never equals anything, so nobody can edit those members. The unique `(group_id, user_id)` ignores NULLs, so a group can have eight of them.
+- `create_example_group(name, week_start, tz)` is **security definer** (it inserts member rows without a user, which `members_insert` forbids), but only ever creates a group owned by the caller. It's idempotent (returns the existing one) and takes an advisory lock so two tabs can't create two. The client sends its local Monday and time zone because the server can't know them; the Monday is validated.
+- Random availability: weekday afternoons/evenings and weekend mornings for this and next week, so the heatmap and suggestions have real overlaps. The example session's RSVPs match the grid: free for the whole session = going.
+- Home page: if loading my groups succeeded and I have none, it opens the example and shows a hint. It doesn't try after a failed load (I might have groups), and a failure shows an error with Try again.
+- The visitor is called "Guest": "You" rendered as "You (you)" in the member list.
+- **Mistakes:** one test asserted the RPC was called with no arguments (it's called with the name and Monday); and when fixing a timing issue in the tests, a search-and-replace also rewrote the line *inside* my `settle()` helper, so it called itself forever and every test timed out. I blamed `setTimeout` first before reading the helper.
+- RLS test: created once per user (second call returns the same id), eight example members, their availability can't be edited, no member without a user can be inserted directly, and another user can't see my example group. 97 tests.
