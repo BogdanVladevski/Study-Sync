@@ -182,3 +182,14 @@
 - Grid and heatmap got a `days` input; the grid's column count follows it through a CSS variable (`[style.--days]`). Left/right arrows move between the *visible* days only, and if the focused cell's day gets hidden, the Tab stop moves to the same time on the visible day (tested).
 - Day picker = toggle buttons with `aria-pressed`, not ARIA tabs: one picker controls two views (grid + heatmap), which doesn't fit the one-tab-one-panel pattern.
 - Slip: I first committed a broken placeholder test to the working tree (the render helper didn't expose what it needed). Replaced it with a real test before committing.
+
+## 2026-12-24: Accessibility and error-state pass
+
+Went through every screen looking for silent failures and keyboard gaps:
+- **Copy invite link** could fail silently (clipboard permissions, insecure context). It now shows a message and selects the link so you can press Ctrl+C.
+- The suggestions, heatmap and members cards rendered *nothing* while loading or after an error. They now go through `AsyncState` (loading text, or error + Retry) like everything else.
+- Sidebar: shows "Couldn't load your groups" instead of an empty list.
+- **Skip link** ("Skip to content") as the first focusable element, so keyboard users don't tab through the sidebar on every page. It focuses `<main>` in code instead of following `#main`, which the router would treat as navigation.
+- **Focus after navigation:** an SPA doesn't move focus like a full page load does, so keyboard and screen-reader users stayed on the link they had clicked. `<main tabindex="-1">` now gets focus after each in-app navigation (not on the first load).
+- Already in place from earlier steps: labelled form fields with `aria-describedby` errors, `role=alert`/`status` messages, `aria-live` save state, the grid's ARIA labels and roving tabindex, the CDK dialog focus trap, a focus ring with ≥ 3:1 contrast, and `prefers-reduced-motion` handling.
+- Slip: one of my edits left an `@if` block where an `</app-async-state>` should be; counting opening vs. closing tags caught it before the build did.

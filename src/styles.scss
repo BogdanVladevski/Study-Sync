@@ -222,3 +222,19 @@ label { font-weight: 600; font-size: 0.9rem; }
 /* ---- CDK overlay (dialogs) --------------------------------------------- */
 @include cdk.overlay();
 .cdk-overlay-dark-backdrop { background: rgb(29 26 23 / 45%); }
+
+/* ---- Skip link: hidden until focused with the keyboard ----------------- */
+.skip-link {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--c-primary);
+  color: #fff;
+  font-weight: 700;
+  transform: translateY(-200%);
+  &:focus { transform: none; color: #fff; outline: none; box-shadow: var(--focus-ring); }
+}
+#main:focus { outline: none; } // focused programmatically, not by the user

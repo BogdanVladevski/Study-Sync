@@ -1,6 +1,8 @@
+<!-- First focusable element: lets keyboard users jump over the sidebar. -->
+<a class="skip-link" href="#main" (click)="focusMain($event)">Skip to content</a>
 <div class="layout">
   <app-sidebar />
-  <main class="content">
+  <main class="content" id="main" tabindex="-1">
     @if (failedUrl(); as url) {
       <div role="alert" class="nav-error">
         <p>Couldn't connect to Study Sync. Check your internet connection.</p>

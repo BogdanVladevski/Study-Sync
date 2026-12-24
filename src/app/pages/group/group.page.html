@@ -83,7 +83,12 @@
                      [ngModel]="minAttendees()" (ngModelChange)="minAttendees.set(+$event || 1)" />
             </div>
           </div>
-          @if (!availability.loading() && !availability.error()) {
+          <app-async-state
+            [loading]="availability.loading()"
+            [error]="availability.error()"
+            loadingText="Finding the best times…"
+            (retry)="reloadAvailability()"
+          >
             <app-suggestion-list
               [suggestions]="suggestions()"
               [members]="availability.members()"
@@ -92,7 +97,7 @@
               [canSchedule]="true"
               (schedule)="schedule($event)"
             />
-          }
+          </app-async-state>
         </section>
 
         <section aria-labelledby="heatmap-heading" class="card">
@@ -104,7 +109,12 @@
             }
           </div>
           <p class="hint">Darker means more members are free. Hover a slot to see who.</p>
-          @if (!availability.loading() && !availability.error()) {
+          <app-async-state
+            [loading]="availability.loading()"
+            [error]="availability.error()"
+            loadingText="Loading the group's availability…"
+            (retry)="reloadAvailability()"
+          >
             @if (isNarrow()) {
               <app-day-picker [weekStart]="weekStart()" [selected]="selectedDay()" (selectedChange)="selectedDay.set($event)" />
             }
@@ -114,7 +124,7 @@
               [weekStart]="weekStart()"
               [days]="visibleDays()"
             />
-          }
+          </app-async-state>
         </section>
       </div>
 
@@ -151,17 +161,25 @@
           </button>
           <!-- aria-live so screen readers hear the confirmation -->
           <span class="visually-hidden" aria-live="polite">{{ copied() ? 'Invite link copied' : '' }}</span>
+          @if (copyFailed()) {
+            <p role="alert" class="field__hint copy-failed">Couldn't copy automatically. The link is selected: press Ctrl+C (or ⌘+C).</p>
+          }
         </section>
 
         <section aria-labelledby="members-heading" class="card">
           <h2 id="members-heading">Members</h2>
-          @if (!availability.loading() && !availability.error()) {
+          <app-async-state
+            [loading]="availability.loading()"
+            [error]="availability.error()"
+            loadingText="Loading members…"
+            (retry)="reloadAvailability()"
+          >
             <app-member-list
               [members]="availability.members()"
               [slotsByMember]="availability.slotsByMember()"
               [myMemberId]="availability.me()?.id ?? null"
             />
-          }
+          </app-async-state>
         </section>
       </aside>
     </div>

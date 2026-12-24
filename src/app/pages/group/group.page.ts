@@ -42,6 +42,7 @@ export class GroupPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly copied = signal(false);
+  protected readonly copyFailed = signal(false);
   protected readonly daysUntil = daysUntil;
   protected readonly countdownLabel = countdownLabel;
 
@@ -148,8 +149,16 @@ export class GroupPage {
   }
 
   protected async copyInvite(group: GroupDetails): Promise<void> {
-    await navigator.clipboard.writeText(this.inviteLink(group));
-    this.copied.set(true);
-    setTimeout(() => this.copied.set(false), 2000);
+    this.copyFailed.set(false);
+    try {
+      await navigator.clipboard.writeText(this.inviteLink(group));
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+      // Clipboard access can be blocked (permissions, insecure context).
+      // Fall back to selecting the link so the user can copy it themselves.
+      this.copyFailed.set(true);
+      document.querySelector<HTMLInputElement>('#invite-link')?.select();
+    }
   }
 }

@@ -14,7 +14,7 @@ async function render(userId: string | null, groups: GroupSummary[] = []) {
     providers: [
       provideRouter([]),
       { provide: AuthService, useValue: { userId: signal(userId) } },
-      { provide: GroupService, useValue: { myGroups: signal(groups), loadMyGroups } },
+      { provide: GroupService, useValue: { myGroups: signal(groups), error: signal(null), loadMyGroups } },
     ],
   }).compileComponents();
 
@@ -32,6 +32,13 @@ describe('App shell', () => {
     expect(home?.textContent?.trim()).toBe('Study Sync');
     expect(home?.getAttribute('href')).toBe('/');
     expect(el.querySelector('main router-outlet')).not.toBeNull();
+  });
+
+  it('offers a skip link to the main content as the first focusable element', async () => {
+    const { el } = await render(null);
+    const first = el.querySelector('a, button');
+    expect(first?.textContent).toBe('Skip to content');
+    expect(el.querySelector('main')?.id).toBe('main');
   });
 
   it('waits for sign-in before loading groups (the anon role cannot read them)', async () => {

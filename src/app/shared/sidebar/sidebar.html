@@ -22,6 +22,9 @@
     </li>
   </ul>
 
+  @if (groups.error()) {
+    <p class="nav__error" role="status">Couldn't load your groups.</p>
+  }
   @if (groups.myGroups().length) {
     <h2 class="nav__heading" id="sidebar-groups">Groups</h2>
     <ul class="nav nav--groups" aria-labelledby="sidebar-groups">
