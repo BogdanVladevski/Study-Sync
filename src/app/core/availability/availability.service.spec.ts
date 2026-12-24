@@ -12,7 +12,21 @@ type Result = { data: unknown; error: unknown };
  * chainable and awaitable; here every chain method returns the same object,
  * which resolves to the canned result for that table.
  */
+type ChangeHandler = (payload: { eventType: string; new: object; old: object }) => void;
+
 function fakeSupabase(upsertResults: Result[] = []) {
+  // Realtime: remember each table's handler so tests can "send" changes.
+  const handlers: Record<string, ChangeHandler> = {};
+  const channel = {
+    on: (_type: string, filter: { table: string }, handler: ChangeHandler) => {
+      handlers[filter.table] = handler;
+      return channel;
+    },
+    subscribe: (cb: (status: string) => void) => {
+      cb('SUBSCRIBED');
+      return channel;
+    },
+  };
   const results: Record<string, Result> = {
     members: { data: [{ id: 'm-me', user_id: 'me', display_name: 'Me' }], error: null },
     availability: { data: [{ member_id: 'm-me', slots: [10] }], error: null },
@@ -26,7 +40,7 @@ function fakeSupabase(upsertResults: Result[] = []) {
     };
     return chain;
   };
-  return { client: { from }, upsert };
+  return { client: { from, channel: () => channel, removeChannel: vi.fn() }, upsert, handlers };
 }
 
 async function setup(upsertResults: Result[] = []) {
@@ -39,7 +53,7 @@ async function setup(upsertResults: Result[] = []) {
   });
   const service = TestBed.inject(AvailabilityService);
   await service.load('group-1', '2026-12-14');
-  return { service, upsert: fake.upsert };
+  return { service, upsert: fake.upsert, handlers: fake.handlers };
 }
 
 describe('AvailabilityService', () => {
@@ -95,5 +109,52 @@ describe('AvailabilityService', () => {
     service.setMySlots(new Set([7]));
     await service.flush();
     expect(upsert).toHaveBeenCalledTimes(1);
+  });
+
+  describe('live updates', () => {
+    async function watching() {
+      const ctx = await setup();
+      ctx.service.watch('group-1');
+      // Someone else joins: they appear without a reload.
+      ctx.handlers['members']({ eventType: 'INSERT', new: { id: 'm-ana', user_id: 'ana', display_name: 'Ana' }, old: {} });
+      return ctx;
+    }
+
+    it('reports the connection as live', async () => {
+      const { service } = await watching();
+      expect(service.live()).toBe('live');
+    });
+
+    it('adds members who join, live', async () => {
+      const { service } = await watching();
+      expect(service.members().map((m) => m.displayName)).toEqual(['Me', 'Ana']);
+    });
+
+    it("applies another member's edit for the week on screen", async () => {
+      const { service, handlers } = await watching();
+      handlers['availability']({ eventType: 'UPDATE', new: { member_id: 'm-ana', week_start: '2026-12-14', slots: [3, 4] }, old: {} });
+      expect([...service.slotsByMember().get('m-ana')!]).toEqual([3, 4]);
+    });
+
+    it('ignores edits to other weeks, also deletes', async () => {
+      const { service, handlers } = await watching();
+      handlers['availability']({ eventType: 'UPDATE', new: { member_id: 'm-ana', week_start: '2026-12-14', slots: [3] }, old: {} });
+      handlers['availability']({ eventType: 'UPDATE', new: { member_id: 'm-ana', week_start: '2026-12-21', slots: [9] }, old: {} });
+      handlers['availability']({ eventType: 'DELETE', new: {}, old: { member_id: 'm-ana', week_start: '2026-12-21' } });
+      expect([...service.slotsByMember().get('m-ana')!]).toEqual([3]);
+    });
+
+    it('ignores the echo of my own save, so newer local edits are not overwritten', async () => {
+      const { service, handlers } = await watching();
+      service.setMySlots(new Set([1, 2, 3]));
+      handlers['availability']({ eventType: 'UPDATE', new: { member_id: 'm-me', week_start: '2026-12-14', slots: [1] }, old: {} });
+      expect([...service.mySlots()]).toEqual([1, 2, 3]);
+    });
+
+    it('ignores availability of people outside this group', async () => {
+      const { service, handlers } = await watching();
+      handlers['availability']({ eventType: 'INSERT', new: { member_id: 'stranger', week_start: '2026-12-14', slots: [1] }, old: {} });
+      expect(service.slotsByMember().has('stranger')).toBe(false);
+    });
   });
 });

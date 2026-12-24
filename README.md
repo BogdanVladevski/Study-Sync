@@ -34,7 +34,8 @@ The anon key is shipped to the browser and is public by design. Data is protecte
 1. Create a Supabase project.
 2. Authentication → Sign In / Providers → enable **Anonymous Sign-Ins**.
 3. SQL editor: run [`supabase/migrations/20261210120000_init_schema_rls.sql`](supabase/migrations/20261210120000_init_schema_rls.sql).
-4. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
+4. SQL editor: run [`supabase/migrations/20261224120000_realtime.sql`](supabase/migrations/20261224120000_realtime.sql) to turn on live updates.
+5. SQL editor: run [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql). It must end with `ALL RLS CHECKS PASSED`. It runs in a rolled-back transaction, so it leaves no data.
 
 ### Identity and security
 

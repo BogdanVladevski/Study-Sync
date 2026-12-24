@@ -157,3 +157,13 @@
 - `SessionCard` (date tile, time, place, "in 3 days") in an "Upcoming sessions" card on the group page. It shows the exam countdown above the list, as the spec asks.
 - `/groups/:id/sessions/:sessionId` (behind `memberGuard`): details, who scheduled it, and who is free then according to their grid (it loads that week's availability, reusing `AvailabilityService`). Only the creator sees "Delete". RLS enforces it anyway: anyone else's delete affects 0 rows, which the service turns into an error.
 - Slips: Sass refused `@use '@angular/cdk'` at the bottom of `styles.scss` (`@use` must come first). I also wrote a `.filter(x => x % 48 >= 0)` that was always true, and copied a local-date formatter twice; removed the first and moved the second into `shared/dates.ts`.
+
+## 2026-12-24: Live updates (Supabase Realtime)
+
+- Migration `20261224120000_realtime.sql` adds `availability`, `members` and `sessions` to the `supabase_realtime` publication. Realtime checks each subscriber's RLS SELECT policy, so nobody receives rows from groups they're not in.
+- `availability` has no `group_id`, so it can't be filtered by group on the server. The service receives the changes RLS allows and keeps only those for members of the open group and the week on screen. Members and sessions are filtered server-side with `group_id=eq.<id>`.
+- **Ignore my own echo:** when my save comes back as a change event, it may be older than edits I've made since, so the event would undo them. My own grid stays the source of truth in this tab (tested). Downside: the same person in two tabs won't see their own edits sync; acceptable.
+- On reconnect after an error, the service reloads once, because changes made while offline are never sent. A "Live" / "Reconnecting…" indicator shows on the heatmap card.
+- Sessions: any change reloads the (short) list, which is simpler than patching it.
+- Subscriptions live in an `effect` with `onCleanup`, so they're removed when you switch group or leave the page.
+- **Bug I caught in review:** a DELETE event only carries the primary key `(member_id, week_start)`. The first version deleted the member's slots from the *visible* week whatever week was deleted. Now it checks the week first (tested).

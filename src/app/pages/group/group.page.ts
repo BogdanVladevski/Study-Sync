@@ -65,6 +65,16 @@ export class GroupPage {
     // Re-runs when :id changes (navigating group -> group reuses this component).
     effect(() => void this.load(this.id()));
     effect(() => void this.sessions.loadUpcoming(this.id()));
+    // Live updates for this group; the cleanup unsubscribes when :id changes
+    // or the page is left.
+    effect((onCleanup) => {
+      const stopAvailability = this.availability.watch(this.id());
+      const stopSessions = this.sessions.watch(this.id());
+      onCleanup(() => {
+        stopAvailability();
+        stopSessions();
+      });
+    });
     // Re-runs when the group or the week changes.
     effect(() => void this.availability.load(this.id(), this.weekStart()));
     // Don't lose an edit made just before leaving the page.

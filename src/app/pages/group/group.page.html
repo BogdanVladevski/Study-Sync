@@ -92,7 +92,13 @@
         </section>
 
         <section aria-labelledby="heatmap-heading" class="card">
-          <h2 id="heatmap-heading">When is the group free?</h2>
+          <div class="card__bar">
+            <h2 id="heatmap-heading">When is the group free?</h2>
+            @switch (availability.live()) {
+              @case ('live') { <span class="live"><span class="dot dot--live" aria-hidden="true"></span>Live</span> }
+              @case ('offline') { <span class="live live--off">Reconnecting…</span> }
+            }
+          </div>
           <p class="hint">Darker means more members are free. Hover a slot to see who.</p>
           @if (!availability.loading() && !availability.error()) {
             <app-group-heatmap

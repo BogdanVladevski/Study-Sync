@@ -86,3 +86,9 @@ h2 { margin-bottom: 0.2rem; }
 }
 
 .session-list { list-style: none; margin: 0 -0.75rem; padding: 0; display: grid; gap: 0.15rem; }
+
+.live { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 700; color: var(--c-success); }
+.live--off { color: var(--c-text-muted); }
+.dot--live { background: var(--c-success); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dot--live { animation: none; } }

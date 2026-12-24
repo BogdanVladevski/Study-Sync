@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { RealtimeChannel } from '@supabase/supabase-js';
 import { SUPABASE } from '../supabase';
 import { NewSession, Session } from './session.model';
 
@@ -40,6 +41,30 @@ export class SessionService {
   readonly error = this._error.asReadonly();
 
   private groupId = '';
+  private channel: RealtimeChannel | null = null;
+
+  /**
+   * Live updates of this group's sessions. Any change simply reloads the list:
+   * sessions change rarely and the list is short. Returns an unsubscribe function.
+   */
+  watch(groupId: string): () => void {
+    this.unwatch();
+    const channel = this.supabase
+      .channel(`group-${groupId}-sessions`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sessions', filter: `group_id=eq.${groupId}` },
+        () => void this.loadUpcoming(groupId),
+      )
+      .subscribe();
+    this.channel = channel;
+    return () => this.unwatch();
+  }
+
+  private unwatch(): void {
+    if (this.channel) void this.supabase.removeChannel(this.channel);
+    this.channel = null;
+  }
 
   /** Sessions that haven't ended yet, soonest first. */
   async loadUpcoming(groupId: string): Promise<void> {
