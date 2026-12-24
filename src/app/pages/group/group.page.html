@@ -61,6 +61,34 @@
           </app-async-state>
         </section>
 
+        <section aria-labelledby="suggestions-heading" class="card">
+          <h2 id="suggestions-heading">Best times to meet</h2>
+          <p class="hint">The top 3 times this week, for the session length and group size you choose.</p>
+          <div class="suggest-controls">
+            <div class="field">
+              <label for="s-duration">Session length</label>
+              <select id="s-duration" [ngModel]="durationMinutes()" (ngModelChange)="durationMinutes.set(+$event)">
+                @for (d of durations; track d) {
+                  <option [value]="d">{{ d < 60 ? d + ' min' : d / 60 + (d === 60 ? ' hour' : ' hours') }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-min">At least this many people</label>
+              <input id="s-min" type="number" min="1" [max]="availability.members().length || 1"
+                     [ngModel]="minAttendees()" (ngModelChange)="minAttendees.set(+$event || 1)" />
+            </div>
+          </div>
+          @if (!availability.loading() && !availability.error()) {
+            <app-suggestion-list
+              [suggestions]="suggestions()"
+              [members]="availability.members()"
+              [weekStart]="weekStart()"
+              [minAttendees]="minAttendees()"
+            />
+          }
+        </section>
+
         <section aria-labelledby="heatmap-heading" class="card">
           <h2 id="heatmap-heading">When is the group free?</h2>
           <p class="hint">Darker means more members are free. Hover a slot to see who.</p>

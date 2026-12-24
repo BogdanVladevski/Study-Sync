@@ -75,3 +75,12 @@ h2 { margin-bottom: 0.2rem; }
   background: var(--c-surface-2);
 }
 .invite-btn { width: 100%; }
+
+.suggest-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  .field { min-width: 11rem; }
+  input { width: 8rem; }
+}

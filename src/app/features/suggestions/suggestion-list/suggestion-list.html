@@ -1,0 +1,47 @@
+@if (views().length === 0) {
+  <p class="empty">
+    No time this week works for at least {{ minAttendees() }}
+    {{ minAttendees() === 1 ? 'person' : 'people' }}. Try a shorter session or a lower minimum,
+    or ask the others to fill in their availability.
+  </p>
+} @else {
+  <ol class="suggestions">
+    @for (v of views(); track v.suggestion.startSlot; let i = $index) {
+      <li class="suggestion">
+        <div class="suggestion__head">
+          <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
+          <div class="suggestion__when">
+            <h3>{{ v.dayName }} {{ v.date | date: 'd MMM' }}</h3>
+            <p class="time">{{ v.time }}</p>
+          </div>
+          <span class="pill pill--accent">{{ v.attendees.length }} can come</span>
+        </div>
+
+        <dl class="people">
+          <div>
+            <dt>Can come</dt>
+            <dd>{{ v.attendees.join(', ') }}</dd>
+          </div>
+          @if (v.busy.length) {
+            <div>
+              <dt>Can't come</dt>
+              <dd>{{ v.busy.join(', ') }}</dd>
+            </div>
+          }
+          @if (v.notFilledIn.length) {
+            <div>
+              <dt>Not filled in</dt>
+              <dd>{{ v.notFilledIn.join(', ') }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (canSchedule()) {
+          <button type="button" class="btn-small" (click)="schedule.emit(v.suggestion)">
+            Schedule this<span class="visually-hidden">: {{ v.dayName }} {{ v.time }}</span>
+          </button>
+        }
+      </li>
+    }
+  </ol>
+}

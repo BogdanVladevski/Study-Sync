@@ -140,3 +140,11 @@
 - Members with nothing saved this week are returned as `notFilledIn`, separate from `busy`, as the spec asks. `minAttendees: 0` is treated as 1.
 - **A test caught a bug in my own rule.** My first rule merged only overlapping or back-to-back windows. I wrote a test expecting a 10:00–13:00 block to give one suggestion, which was wrong too: 10:00 and 12:00 are different options. Fixing the test then showed the algorithm suggesting 10:00–11:00 *and* 11:30–12:30, only 30 minutes apart, which the spec says count as one. Changed the rule to "gap ≤ 30 min = same suggestion".
 - Complexity: ≤ 336 windows × 16 slots × members. Recomputing on every change is fine, so I didn't optimise (spec: only if measurably slow).
+
+## 2026-12-24: Suggestions on the group page
+
+- "Best times to meet" card: choose a session length (30 min – 4 h) and a minimum number of people. Suggestions are a `computed` over the availability signals, so they update whenever anyone's slots, the members or the controls change.
+- `SuggestionList` (presentational) turns member ids into names and shows "Can come", "Can't come" and "Not filled in" as a description list, numbered 1–3. The end time comes from the window *length*, so a session ending at midnight reads "24:00" instead of "00:00".
+- The empty state explains *why* there's nothing ("No time this week works for at least 2 people…") and what to try.
+- The "Schedule this" button only appears when the parent sets `canSchedule`. That keeps this commit free of a button that does nothing; sessions come next.
+- Test slip: `<dt>Can come</dt><dd>Ana</dd>` has no whitespace between the tags, so matching on `textContent` saw "Can comeAna". The tests now read the dt/dd pairs, which is more precise anyway.

@@ -1,4 +1,5 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { GroupService } from '../../core/groups/group.service';
 import { GroupDetails } from '../../core/groups/group.model';
@@ -8,12 +9,14 @@ import { AsyncState } from '../../shared/async-state/async-state';
 import { GroupHeatmap } from '../../features/availability/group-heatmap/group-heatmap';
 import { MemberList } from '../../features/availability/member-list/member-list';
 import { countdownLabel, daysUntil } from '../../shared/dates';
+import { SuggestionList } from '../../features/suggestions/suggestion-list/suggestion-list';
+import { suggestTimes } from '../../core/scheduling/suggest';
 import { AvailabilityGrid } from '../../features/availability/availability-grid/availability-grid';
 
 /** "/groups/:id": my editable availability, the group heatmap, invite link and members. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe, AvailabilityGrid, GroupHeatmap, MemberList],
+  imports: [AsyncState, DatePipe, FormsModule, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })
@@ -31,6 +34,23 @@ export class GroupPage {
   protected readonly copied = signal(false);
   protected readonly daysUntil = daysUntil;
   protected readonly countdownLabel = countdownLabel;
+
+  /** Session lengths offered in the suggestion controls, in minutes. */
+  protected readonly durations = [30, 60, 90, 120, 150, 180, 240];
+  protected readonly durationMinutes = signal(90);
+  protected readonly minAttendees = signal(2);
+
+  /**
+   * Recomputed whenever anyone's availability, the members or the controls
+   * change. Cheap enough to do on every change (see core/scheduling/suggest.ts).
+   */
+  protected readonly suggestions = computed(() =>
+    suggestTimes(
+      this.availability.members().map((m) => m.id),
+      this.availability.slotsByMember(),
+      { durationMinutes: this.durationMinutes(), minAttendees: this.minAttendees() },
+    ),
+  );
 
   protected readonly thisWeek = weekStartOf(new Date());
   protected readonly weekStart = signal(this.thisWeek);
