@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import {
   DAYS_PER_WEEK, DAY_NAMES, END_VISIBLE_HALF_HOUR, FIRST_VISIBLE_HALF_HOUR,
@@ -47,7 +47,20 @@ export class AvailabilityGrid {
 
   readonly slotsChange = output<ReadonlySet<number>>();
 
-  protected readonly days = Array.from({ length: DAYS_PER_WEEK }, (_, d) => d);
+  constructor() {
+    // If the focused cell's day is hidden (e.g. a different day tab on mobile),
+    // move the Tab stop to the same time on the first visible day.
+    effect(() => {
+      const days = this.days();
+      const focused = this.focusedSlot();
+      if (!days.includes(dayOf(focused))) {
+        this.focusedSlot.set(slotIndex(days[0] ?? 0, halfHourOf(focused)));
+      }
+    });
+  }
+
+  /** Which days (0 = Monday) to show: all 7 on desktop, one on phones. */
+  readonly days = input<readonly number[]>(ALL_DAYS);
   protected readonly halfHours = Array.from(
     { length: END_VISIBLE_HALF_HOUR - FIRST_VISIBLE_HALF_HOUR },
     (_, i) => FIRST_VISIBLE_HALF_HOUR + i,
@@ -136,7 +149,9 @@ export class AvailabilityGrid {
     const move = moves[event.key];
     if (move) {
       event.preventDefault(); // don't scroll the page
-      const nextDay = clamp(day + move[0], 0, DAYS_PER_WEEK - 1);
+      // Left/right move between the *visible* days only.
+      const days = this.days();
+      const nextDay = days[clamp(days.indexOf(day) + move[0], 0, days.length - 1)] ?? day;
       const nextHalf = clamp(half + move[1], FIRST_VISIBLE_HALF_HOUR, END_VISIBLE_HALF_HOUR - 1);
       const next = slotIndex(nextDay, nextHalf);
       if (event.shiftKey && this.editable()) {
@@ -179,6 +194,8 @@ export class AvailabilityGrid {
     this.host.nativeElement.querySelector<HTMLElement>(`[data-slot="${slot}"]`)?.focus();
   }
 }
+
+const ALL_DAYS: readonly number[] = Array.from({ length: DAYS_PER_WEEK }, (_, d) => d);
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));

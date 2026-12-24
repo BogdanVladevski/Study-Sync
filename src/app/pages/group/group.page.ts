@@ -1,6 +1,9 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Dialog } from '@angular/cdk/dialog';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { GroupService } from '../../core/groups/group.service';
 import { GroupDetails } from '../../core/groups/group.model';
@@ -8,6 +11,7 @@ import { AvailabilityService } from '../../core/availability/availability.servic
 import { addWeeks, dateOfDay, slotStartDate, weekStartOf } from '../../core/scheduling/slots';
 import { AsyncState } from '../../shared/async-state/async-state';
 import { GroupHeatmap } from '../../features/availability/group-heatmap/group-heatmap';
+import { DayPicker } from '../../features/availability/day-picker/day-picker';
 import { MemberList } from '../../features/availability/member-list/member-list';
 import { countdownLabel, daysUntil } from '../../shared/dates';
 import { SuggestionList } from '../../features/suggestions/suggestion-list/suggestion-list';
@@ -20,7 +24,7 @@ import { AvailabilityGrid } from '../../features/availability/availability-grid/
 /** "/groups/:id": my editable availability, the group heatmap, invite link and members. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe, FormsModule, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList, SessionCard],
+  imports: [AsyncState, DatePipe, FormsModule, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList, SessionCard, DayPicker],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })
@@ -60,6 +64,19 @@ export class GroupPage {
 
   protected readonly thisWeek = weekStartOf(new Date());
   protected readonly weekStart = signal(this.thisWeek);
+
+  /**
+   * Phones show one day at a time (spec: "one day with day tabs on mobile").
+   * CDK BreakpointObserver turns the media query into a signal.
+   */
+  protected readonly isNarrow = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 700px)').pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
+  /** Day shown on phones; starts on today (Monday = 0). */
+  protected readonly selectedDay = signal((new Date().getDay() + 6) % 7);
+  protected readonly ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+  protected readonly visibleDays = computed(() => (this.isNarrow() ? [this.selectedDay()] : this.ALL_DAYS));
 
   constructor() {
     // Re-runs when :id changes (navigating group -> group reuses this component).

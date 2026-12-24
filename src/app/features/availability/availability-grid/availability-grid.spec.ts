@@ -7,8 +7,9 @@ const MON_0700 = slotIndex(0, 14);
 const MON_0730 = slotIndex(0, 15);
 const TUE_0700 = slotIndex(1, 14);
 
-async function render(slots: number[], editable: boolean) {
+async function render(slots: number[], editable: boolean, days?: number[]) {
   const fixture = TestBed.createComponent(AvailabilityGrid);
+  if (days) fixture.componentRef.setInput('days', days);
   fixture.componentRef.setInput('slots', new Set(slots));
   fixture.componentRef.setInput('editable', editable);
   fixture.componentRef.setInput('weekStart', '2026-12-14');
@@ -130,6 +131,22 @@ describe('AvailabilityGrid', () => {
 
       expect([...emitted[0]]).toEqual([TUE_0700]);
       expect(emitted).toHaveLength(1); // one emit per drag, not per cell
+    });
+  });
+
+  describe('one-day view (mobile)', () => {
+    it('renders only the chosen day and keeps keyboard focus inside it', async () => {
+      const WED_0700 = slotIndex(2, 14);
+      const { el, cell, key } = await render([], true, [2]);
+
+      expect(el.querySelectorAll('[role=columnheader]')).toHaveLength(2); // time + Wednesday
+      expect(cell(MON_0700)).toBeNull();
+      // The Tab stop moved from the hidden Monday to Wednesday.
+      expect(cell(WED_0700).tabIndex).toBe(0);
+
+      await key('ArrowLeft');
+      await key('ArrowRight');
+      expect(cell(WED_0700).tabIndex).toBe(0); // no hidden day to move to
     });
   });
 

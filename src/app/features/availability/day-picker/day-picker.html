@@ -1,0 +1,14 @@
+<div class="days" role="group" aria-label="Day to show">
+  @for (day of days; track day) {
+    <button
+      type="button"
+      class="day"
+      [attr.aria-pressed]="day === selected()"
+      [attr.aria-label]="dayNames[day] + ' ' + (dateOf(day) | date: 'd MMMM')"
+      (click)="selectedChange.emit(day)"
+    >
+      <span class="day__name" aria-hidden="true">{{ dayNames[day].slice(0, 3) }}</span>
+      <span class="day__date" aria-hidden="true">{{ dateOf(day) | date: 'd' }}</span>
+    </button>
+  }
+</div>

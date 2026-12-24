@@ -175,3 +175,10 @@
 - Every step emits one change; the 500 ms debounced save turns a quick sequence into one request.
 - Tests: rectangle fill, shrinking back, clearing from an empty anchor, and a new range after Shift is released. The test host feeds emitted slots back in as the input, like the real page does.
 - Netlify told me I've used 50% of the free build credits; every push to `main` is a build. From here I commit per step but push only once at the end.
+
+## 2026-12-24: Mobile layout: one day at a time
+
+- Under 700px the grid and heatmap show **one day**, with a 7-button day picker above each, starting on today. CDK `BreakpointObserver` turns the media query into a signal (`toSignal`), so the template can switch between `[0..6]` and `[selectedDay]`.
+- Grid and heatmap got a `days` input; the grid's column count follows it through a CSS variable (`[style.--days]`). Left/right arrows move between the *visible* days only, and if the focused cell's day gets hidden, the Tab stop moves to the same time on the visible day (tested).
+- Day picker = toggle buttons with `aria-pressed`, not ARIA tabs: one picker controls two views (grid + heatmap), which doesn't fit the one-tab-one-panel pattern.
+- Slip: I first committed a broken placeholder test to the working tree (the render helper didn't expose what it needed). Replaced it with a real test before committing.

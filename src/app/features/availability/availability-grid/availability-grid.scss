@@ -1,8 +1,8 @@
 @use '../week-grid';
 
-// 1 time column + 7 day columns. Each row is its own CSS grid with the same
+// 1 time column + one column per visible day (--days: 7, or 1 on phones). Each row is its own CSS grid with the same
 // columns (instead of `display: contents`), so the ARIA row elements keep their role.
-$columns: 3.25rem repeat(7, minmax(2.25rem, 1fr));
+$columns: 3.25rem repeat(var(--days, 7), minmax(2.25rem, 1fr));
 $gap: 3px;
 
 .grid { user-select: none; }

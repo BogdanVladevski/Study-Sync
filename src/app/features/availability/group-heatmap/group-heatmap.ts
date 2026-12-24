@@ -23,7 +23,8 @@ export class GroupHeatmap {
   readonly slotsByMember = input.required<ReadonlyMap<string, ReadonlySet<number>>>();
   readonly weekStart = input.required<string>();
 
-  protected readonly days = Array.from({ length: DAYS_PER_WEEK }, (_, d) => d);
+  /** Which days (0 = Monday) to show: all 7 on desktop, one on phones. */
+  readonly days = input<readonly number[]>(Array.from({ length: DAYS_PER_WEEK }, (_, d) => d));
   protected readonly halfHours = Array.from(
     { length: END_VISIBLE_HALF_HOUR - FIRST_VISIBLE_HALF_HOUR },
     (_, i) => FIRST_VISIBLE_HALF_HOUR + i,

@@ -51,10 +51,14 @@
             loadingText="Loading availability…"
             (retry)="reloadAvailability()"
           >
+            @if (isNarrow()) {
+              <app-day-picker [weekStart]="weekStart()" [selected]="selectedDay()" (selectedChange)="selectedDay.set($event)" />
+            }
             <app-availability-grid
               label="My availability"
               [slots]="availability.mySlots()"
               [weekStart]="weekStart()"
+              [days]="visibleDays()"
               [editable]="true"
               (slotsChange)="availability.setMySlots($event)"
             />
@@ -101,10 +105,14 @@
           </div>
           <p class="hint">Darker means more members are free. Hover a slot to see who.</p>
           @if (!availability.loading() && !availability.error()) {
+            @if (isNarrow()) {
+              <app-day-picker [weekStart]="weekStart()" [selected]="selectedDay()" (selectedChange)="selectedDay.set($event)" />
+            }
             <app-group-heatmap
               [members]="availability.members()"
               [slotsByMember]="availability.slotsByMember()"
               [weekStart]="weekStart()"
+              [days]="visibleDays()"
             />
           }
         </section>

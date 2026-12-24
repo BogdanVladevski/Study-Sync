@@ -1,0 +1,18 @@
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+}
+.day {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0;
+  border-radius: var(--radius-md);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  &:hover:not(:disabled) { background: var(--c-primary-light); color: var(--c-primary-dark); }
+  &[aria-pressed='true'] { background: var(--c-primary); color: #fff; box-shadow: var(--shadow-pop); }
+}
+.day__name { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.day__date { font-size: 1rem; font-weight: 700; }
