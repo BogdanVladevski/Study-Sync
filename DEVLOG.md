@@ -211,3 +211,8 @@ I wanted someone opening the app for the first time (like the professor) to see 
 - **AI mistakes:** one test checked the wrong arguments, and while fixing another test a find-and-replace also changed a line inside the test's own helper, so it called itself forever and every test timed out. Claude Code first blamed the browser timer before looking at the helper.
 - **My mistake:** I tested in a private window before the code was pushed, so of course there was no example group. After the push it worked.
 - I ran the RLS test in Supabase: an example group is made only once per person, its eight members can't be edited, members without a login can't be added directly, and other people can't see your example group. It passed. 97 tests in total.
+
+## 2026-12-24: Don't build on Netlify for documentation-only pushes
+
+- Pushing only the DEVLOG still used up a Netlify build. `netlify.toml` now has an `ignore` command: Netlify skips the build if nothing except `.md` files changed since the last deploy. I checked the command locally: it says "skip" for a DEVLOG-only commit and "build" when code changed.
+- This push itself changes `netlify.toml`, so it still builds once.

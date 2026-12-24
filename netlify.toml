@@ -4,6 +4,11 @@
 [build]
   command = "npm run build"          # prebuild runs scripts/set-env.mjs first
   publish = "dist/study-sync/browser"
+  # Skip the build when a push only changes Markdown files (DEVLOG, README...),
+  # to save build credits. Netlify skips when this command exits 0:
+  # `git diff --quiet` exits 0 when nothing outside *.md changed since the last
+  # deployed commit. If that commit isn't known, git errors (non-zero), so it builds.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)*.md'"
 
 [build.environment]
   # Angular CLI 22 needs Node >= 22.22.3; match the local version.
