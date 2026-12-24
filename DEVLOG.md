@@ -1,219 +1,213 @@
 # Development log
 
+My notes on how Study Sync was built, step by step, including what went wrong. I built it with Claude Code (see "AI tools used" in the README); these entries were drafted with it from our work sessions and then edited. Where the AI got something wrong, I say so.
+
 ## 2026-12-10: Project scaffold
 
-- Wrote the spec as a prompt for Claude Code (committed as `CLAUDE.md`). After re-reading the course guidelines I added a "working agreement": the agent stops after every step for my review, and I make the commits, so the history reflects real steering.
-- Scaffolded with Angular CLI 22.3 (standalone, strict, SCSS, Vitest, no SSR).
-  - SSR rejected: the app is fully behind anonymous auth and talks to Supabase from the browser, so server rendering gives nothing and complicates hosting on Netlify as a static SPA.
-- **Stuck:** the first `ng new` failed because Angular 22 needs Node ≥ 22.22.3 and I had 22.14. Options were downgrading to Angular 21 or upgrading Node; I upgraded (winget installed the current LTS, Node 26.15) because the spec says "latest Angular".
-- **AI mistake:** the agent's first scaffold attempt was interrupted, which left a corrupted npx cache (`Cannot find module 'ajv'`). It had also told me winget would install Node 24, but the current LTS is 26. Fixed by clearing that one npx cache folder and re-running.
-- Removed generated scaffolding I won't use: the 350-line welcome template, its stylesheet and the generated `app.spec.ts` (it only tested the welcome title).
-- With no spec files left, `ng test` errors out ("No tests found"). Instead of keeping the boilerplate test, I added a small test that the shell renders the home link and the `<main>` landmark.
-- Added `.env*` to `.gitignore` before any Supabase keys exist.
-- Decided defaults: slots cover the whole day (48 × 7 = indexes 0–335, Monday 00:00 = 0) and the grid displays 07:00–23:00. `week_start` = Monday in local time.
+- I wrote the whole spec as a prompt for Claude Code and committed it as `CLAUDE.md`. After reading the course guidelines again I added a "working agreement": the agent stops after each step so I can review it before anything is committed.
+- Created the project with Angular CLI 22.3: standalone components, strict mode, SCSS, Vitest. No server-side rendering. Everything is behind a login and talks to Supabase from the browser, so SSR would only make hosting harder.
+- **Stuck right away:** `ng new` failed because Angular 22 needs Node 22.22.3 or newer and I had 22.14. I could go back to Angular 21 or update Node. The spec says "latest Angular", so I updated Node (winget installed the current LTS, 26.15).
+- **AI mistake:** Claude Code said winget would install Node 24, but the current LTS is 26. Its first scaffold attempt also got interrupted and left a broken npx cache (`Cannot find module 'ajv'`). Clearing that one cache folder fixed it.
+- Deleted the generated stuff I don't need: the big welcome page, its styles and the test that only checked the welcome title.
+- With no tests left, `ng test` fails with "No tests found". Instead of keeping the boilerplate test, I added a small real one: the app shell shows the home link and a `<main>` area.
+- Added `.env*` to `.gitignore` before I had any Supabase keys.
+- Decided: a week has 48 half-hour slots per day × 7 days (numbers 0–335, Monday 00:00 = 0). The grid shows 07:00–23:00. A week starts on Monday in my local time.
 
-## 2026-12-10: Supabase env config
+## 2026-12-10: Supabase config
 
-- Added `@supabase/supabase-js` and a `SUPABASE` injection token holding the one client. Using DI rather than a global import means services can get a fake client in tests.
-- Angular can't read env vars at build time, so `scripts/set-env.mjs` writes a gitignored `environment.ts` from `SUPABASE_URL` / `SUPABASE_ANON_KEY`. It runs automatically through npm `prestart`/`prebuild`/`pretest`.
-  - Rejected: `fileReplacements` with a committed `environment.prod.ts`, because that would put the key in git. Rejected `dotenv`: Node's built-in `process.loadEnvFile` does the same with no dependency.
-  - Missing keys only warn locally (so tests run without a project) but fail the build on Netlify, so a misconfigured deploy can't go out silently.
-- Learned: the anon key is not a secret. It's in every browser bundle anyway, and the real protection is RLS. That's why the RLS migration is the next step.
-- npm 11 now blocks package install scripts by default and warned about esbuild/lmdb/@parcel/watcher. These are Angular build tooling, which already works with the prebuilt binaries, so I left them blocked.
+- Added `supabase-js`. There's one client, provided through Angular's dependency injection, so tests can swap in a fake one.
+- Angular can't read environment variables at build time, so a small script (`scripts/set-env.mjs`) writes `environment.ts` from `SUPABASE_URL` and `SUPABASE_ANON_KEY`. That file is gitignored, and the script runs automatically before `start`, `build` and `test`.
+  - I didn't use a committed `environment.prod.ts`, because the key would end up in git. I didn't add `dotenv` either; Node can read `.env` files by itself now.
+  - Missing keys only give a warning on my machine, so tests still run, but they fail the build on Netlify, so a broken deploy can't go out unnoticed.
+- Something I learned: the anon key isn't actually secret. It ends up in every browser anyway. What protects the data is row-level security, which is why that was the next step.
+- npm 11 blocks install scripts by default and warned about a few build tools. The build works without them, so I left it like that.
 
-## 2026-12-10: Schema + row-level security
+## 2026-12-10: Database tables + row-level security
 
-- One migration with the 4 tables, RLS on all of them, and two RPCs. Every policy has a comment explaining it.
-- **Recursion trap:** a `members` SELECT policy that queries `members` makes Postgres re-apply the policy inside itself ("infinite recursion detected in policy"). Fixed with a `security definer` helper `is_group_member()` that reads `members` without RLS.
-- **Tightened the spec:** "members insert where `user_id = auth.uid()`" alone would let anyone who knows a group's UUID join without the invite code. Direct inserts are now only allowed for the group's creator; everyone else goes through `join_group()`, which checks the code.
-- RLS controls *rows*, not *columns*: a member could have moved their own row into another group by updating `group_id`. Added column-level `UPDATE` grants (e.g. members can only update `display_name`).
-- `create_group()` is security *invoker* (RLS still applies); it only exists to make "insert group + insert me as member" one transaction. `join_group()` is security *definer* because the joiner can't see the group yet.
-- Invite code = 10 hex chars from a random UUID (~1e12 combinations), so it can't be guessed.
-- RLS test (`supabase/tests/rls_test.sql`) impersonates users by setting `request.jwt.claims` + `role authenticated`, the same way PostgREST does. Runs in `begin … rollback`, so there's no leftover test data.
-- No local Postgres (Docker wasn't running), so the agent couldn't run the SQL itself. I ran the migration and the test in the Supabase SQL editor of the real project: all checks passed.
+- One migration with the four tables, row-level security (RLS) on all of them, and two database functions. Every rule has a comment explaining it.
+- **Recursion problem:** a rule on `members` that looks up `members` makes Postgres apply the same rule again inside itself ("infinite recursion detected in policy"). Fixed with a helper function, `is_group_member()`, that is allowed to read `members` without RLS.
+- **Made it stricter than my spec:** "you can insert a member row if `user_id` is you" would let anyone who knows a group's id join without the invite code. Now only the group's creator can add themselves directly; everyone else has to go through `join_group()`, which checks the code.
+- RLS decides which *rows* you can change, not which *columns*. Without extra limits, a member could move their own row into another group by changing `group_id`. So members can only update `display_name`, and similar limits are set for the other tables.
+- `create_group()` runs with the caller's own permissions, so RLS still applies; it only exists so that "create the group" and "add me as a member" happen together. `join_group()` runs with extra permissions (security definer) because someone who isn't in the group yet can't see it.
+- Invite codes are 10 random characters (about a trillion options), so they can't be guessed.
+- The RLS test (`supabase/tests/rls_test.sql`) pretends to be different users, the same way Supabase does for real requests, and rolls everything back at the end so no test data is left behind.
+- Docker wasn't running, so the agent couldn't test the SQL itself. I ran the migration and the test in the Supabase SQL editor: everything passed.
 
-## 2026-12-10: Anonymous auth + route guards
+## 2026-12-10: Anonymous login + route guards
 
-- `AuthService.ensureSession()` reuses the stored session or calls `signInAnonymously()`. It shares one in-flight promise, because two guards in the same navigation could otherwise each create a separate anonymous user (covered by a test).
-- `sessionGuard` sits on a componentless parent route, so it runs once for every page. `memberGuard` redirects non-members to `/not-a-member`, a page that explains why (including the "identity lives in this browser" caveat). The guard is only UX; RLS is the real protection.
-- A malformed group id in the URL makes Postgres return error `22P02` (invalid uuid). That's treated as "not a member" rather than a crash.
-- **AI mistake:** the first version of `memberGuard` called `inject()` after an `await`. Angular's injection context only exists synchronously, so that would have thrown at runtime. The build doesn't catch it; it was spotted in review and fixed by injecting everything first.
-- Failed navigations (e.g. offline during sign-in) show an alert with Retry in the app shell instead of a blank page.
-- Turned on `withComponentInputBinding()`: route params arrive as signal inputs (`id = input.required<string>()`) instead of going through `ActivatedRoute`.
-- Home and group pages are deliberately placeholders until the next step.
+- `AuthService` reuses the saved session or signs in anonymously. Two guards in the same navigation could otherwise create two anonymous users at once, so they share one sign-in (there's a test for this).
+- `sessionGuard` runs once for every page. `memberGuard` sends people who aren't in a group to a page that explains why, including that their identity only lives in this browser. The guard is only for a nicer experience; RLS is what actually protects the data.
+- A broken group id in the URL makes Postgres return an "invalid uuid" error. The app treats that as "not a member" instead of crashing.
+- **AI mistake:** Claude Code's first `memberGuard` called `inject()` after an `await`. Angular only allows `inject()` before that point, so it would have crashed at runtime, and the build doesn't catch it. It was spotted in review and fixed.
+- If navigation fails (for example offline during sign-in), the app shows an error with a Retry button instead of a blank page.
+- Route parameters now arrive directly as component inputs, which is shorter than reading them from `ActivatedRoute`.
 
-## 2026-12-10: My groups + create group
+## 2026-12-10: My groups + create a group
 
-- `AsyncState`: one shared component for loading / error + Retry / empty / content, so no screen hand-rolls these states. Error uses `role="alert"` (announced immediately) and loading uses `role="status"` (polite). Error takes priority over loading, so a failed reload still shows the error.
-- `GroupService` holds "my groups" as three signals (list, loading, error). I considered Angular's `resource()` API, which does the same in less code, but stayed with plain signals because every step is visible and easy to explain.
-- The "my groups" query has no `user_id` filter: RLS already limits `groups` to the ones I'm in. `members(count)` lets PostgREST count members per group in the same request.
-- `GroupList` is purely presentational (input in, links out). That keeps it testable without Supabase.
-- Create form: reactive forms with validation messages linked through `aria-describedby`/`aria-invalid`. It calls the `create_group` RPC, then navigates to the new group.
+- `AsyncState` is one shared component for loading, error with Retry, empty, and content, so every screen handles these the same way. Errors are announced to screen readers immediately; loading messages are announced politely.
+- `GroupService` keeps "my groups" in three signals: the list, a loading flag and an error. Angular's newer `resource()` would be shorter, but plain signals are easier to follow.
+- The "my groups" query doesn't filter by user, because RLS already only returns my groups. The member count comes back in the same request.
+- `GroupList` only displays what it's given, so it can be tested without Supabase.
+- The create form shows validation messages that screen readers connect to the right field. It calls `create_group` and then opens the new group.
 
-## 2026-12-10: Join by invite link
+## 2026-12-10: Joining with an invite link
 
-- `/join/:inviteCode` asks only for a display name and calls `join_group()`. An unknown code is raised by the database with code `P0002`; `GroupService.join()` turns that into an `InvalidInviteError`, so the page can tell "bad link" apart from "network problem".
-- Decided not to show the group name before joining: RLS hides it, and a "preview by code" RPC would be one more way to read group data.
-- After joining, navigation uses `replaceUrl` so Back doesn't return to the join form.
-- Group page: header with name/course/exam date and a "Copy invite link" button (with an `aria-live` "Copied!" confirmation). Its details are page-local signals, not service state, because no other screen needs them.
-- **Bug found by a test:** `Validators.required` accepts `"   "`. A whitespace-only name passed the form, then the trimmed empty string was rejected by the DB check, and the user saw only a generic error. Added a shared `notBlank` validator and used it in both the join and create-group forms.
+- `/join/:inviteCode` only asks for a display name. A wrong code comes back from the database with its own error code, so the page can say "this link doesn't work" instead of a general network error.
+- I decided not to show the group name before joining. RLS hides it, and an extra "preview" function would be one more way to read group data.
+- After joining, the join page is replaced in the browser history, so Back doesn't return to the form.
+- The group page shows name, course and exam date, plus a "Copy invite link" button with a "Copied!" message.
+- **Bug found by a test:** Angular's `required` validator accepts a name that is only spaces. It then failed in the database with a generic error. Added a `notBlank` validator and used it in both forms.
 
-## 2026-12-10: Slot utilities + AvailabilityGrid component
+## 2026-12-10: The availability grid
 
-- `core/scheduling/slots.ts` (pure TS, no Angular): slot index = `day * 48 + halfHour`, Monday 00:00 = 0, matching the DB `valid_slots` check. `weekStartOf()` uses local date fields instead of `toISOString()`, which converts to UTC and can shift the date around midnight. Tests cover Sunday → previous Monday and the year boundary.
-- `AvailabilityGrid` is presentational: slots in, `slotsChange` out, never saves. That makes it easy to test, and lets it render someone else's data read-only.
-- **Pointer:** one Pointer Events path for mouse and touch. The first cell pressed decides the mode for the whole drag (pressing a free cell erases, pressing an empty cell paints), and the result is emitted once on release, not per cell, so a drag becomes one save.
-  - **Touch gotcha:** touch pointers are implicitly captured by the element the finger started on, so every `pointermove` targets that first cell. Fix: release the capture on `pointerdown` and find the cell under the finger with `document.elementFromPoint`.
-  - `touch-action: none` only when editable, otherwise a read-only grid would block page scrolling on phones.
-- **Keyboard:** roving tabindex (one cell has `tabindex=0`), arrows move, Space/Enter toggles. ARIA: `role=grid/row/gridcell`, `aria-selected`, and labels like "Tuesday 14:00–14:30, free". Shift+arrow range selection is planned for the accessibility pass.
-- Rows are separate CSS grids with identical columns instead of `display: contents`, which has a history of dropping ARIA roles in some browsers.
-- Wrote the roving tabindex by hand: the CDK `FocusKeyManager` only handles 1-D lists, not a 2-D grid. CDK will still be used for things like live announcements later.
-- Small slip: the test helper first typed its target as `Element`, so passing `document` failed type-checking; widened it to `EventTarget`.
+- `slots.ts` has the slot maths in plain TypeScript: slot = day × 48 + half-hour, matching the database check. Finding a week's Monday uses local dates, not `toISOString()`, because that converts to UTC and can jump a day around midnight. Tested with Sunday and the new year.
+- `AvailabilityGrid` only shows slots and reports changes; it never saves anything itself. That makes it easy to test and lets it show someone else's slots read-only.
+- **Mouse and touch** use the same code (Pointer Events). The first cell you press decides whether the drag marks or clears, and the change is sent once at the end of the drag, so one drag means one save.
+  - **Touch problem:** on touch screens every move event goes to the cell the finger started on. Fixed by releasing that and asking the browser which cell is under the finger.
+  - Scrolling is only blocked while editing, otherwise a read-only grid would stop the page from scrolling on phones.
+- **Keyboard:** arrows move, Space or Enter toggles, and only one cell is in the Tab order. Every cell has a screen-reader label like "Tuesday 14:00–14:30, free".
+- The keyboard handling is written by hand, because the Angular CDK helper only handles lists, not 2-D grids.
+- Small slip: a test helper had a type that was too narrow, so it got widened.
 
 ## 2026-12-10: Saving my availability
 
-- `AvailabilityService` loads the group's members and everyone's slots for one week, and saves my own slots with an `upsert` on `(member_id, week_start)`.
-- **Optimistic + debounced:** the grid updates immediately, and the save fires 500 ms after the last change, so a burst of clicks is one request.
-- **Only one save in flight.** Two parallel upserts could reach the server out of order and leave the older version stored. Edits made during a save are sent right after it finishes.
-- The pending save remembers *its own* week, so clicking "next week" within 500 ms still saves to the week that was edited (there's a test for this).
-- A failed save stays pending and shows "Not saved. Retry". Leaving the page triggers `flush()`, so the last edit isn't lost.
-- `load()` uses an increasing token: if you click through weeks quickly, a slow, older response is discarded instead of overwriting the newer week.
-- Week navigation on the group page (‹ / ›), defaulting to the current week.
-- Not done yet: Supabase responses are untyped (`any`). Generated database types would catch column-name typos; noted as a possible improvement.
+- `AvailabilityService` loads the group's members and everyone's slots for one week, and saves my own slots.
+- The grid updates instantly, and the save happens half a second after the last click, so lots of clicks become one request.
+- **Only one save at a time.** Two saves at once could arrive in the wrong order and leave the older one stored. Anything changed during a save is sent right after it.
+- If you switch weeks within that half second, the edit is still saved to the week you edited (tested).
+- A failed save shows "Not saved. Retry", and leaving the page saves whatever is still waiting.
+- If you click through weeks quickly, a slow old response can't overwrite the week you're looking at.
+- Added ‹ and › buttons to change week, starting on the current week.
+- Not done: the Supabase responses aren't typed. Generated database types would catch typos in column names.
 
-## 2026-12-10: Basic group heatmap
+## 2026-12-10: First version of the group heatmap
 
-- `countFreePerSlot()` (pure, in `core/scheduling/`) counts free members per slot. The suggestion algorithm will reuse it.
-- `shadeLevel()` maps counts to 5 shades *relative to group size*, so "3 free" means everyone in a group of 3 but not in a group of 8. Single-hue green scale, so the order reads without telling colours apart; white text on the two darkest shades for contrast.
-- The heatmap is a semantic `<table>` (column/row headers, caption), not a second interactive grid: it's read-only, and screen readers already know how to navigate tables. Each cell has a label like "Tuesday 14:00–14:30: 2 of 3 free (Ana, Bogdan)".
-- Members with nothing saved this week are listed as "Not filled in" rather than silently counted as busy, as the spec asks.
-- It's `computed` from the same signals as my grid, so my edits show up instantly. Other members' edits appear after a reload until Realtime is added (Dec 20).
-- **Mistakes:** my first test expected 2 of 3 members to be the 3rd shade, but by the thirds rule it's the 2nd; the test was wrong, not the code. The names list built with `@for` rendered stray spaces ("Bogdan,   Cveta"); joining the names in TS fixed it.
+- `countFreePerSlot()` counts how many members are free in each slot. The suggestions reuse it later.
+- The shade depends on the group size, so "3 free" is the darkest shade in a group of 3 but not in a group of 8.
+- The heatmap is a normal table with headers, because it's read-only and screen readers already know how to read tables. Each cell has a label like "Tuesday 14:00–14:30: 2 of 3 free (Ana, Bogdan)".
+- Members who haven't saved anything this week show as "Not filled in" instead of quietly counting as busy, as the spec asks.
+- My own edits show up in the heatmap immediately. Other people's edits needed a reload until live updates were added.
+- **Mistakes:** one test expected the wrong shade (the code was right, the test wasn't). The list of names also had extra spaces ("Bogdan,   Cveta"), which got fixed by joining the names in code.
 
-## 2026-12-10: Netlify deploy setup
+## 2026-12-10: Netlify setup
 
-- `netlify.toml` holds the build command, publish dir (`dist/study-sync/browser`; Angular's application builder puts the static files in `browser/`) and `NODE_VERSION = 26`, because Angular 22 doesn't build on Netlify's older default Node.
-- `public/_redirects` (`/* /index.html 200`) is the SPA fallback: without it, refreshing `/groups/<id>` or opening an invite link would 404, because those files don't exist on the server. Files in `public/` are copied into the build output as-is (checked in `dist/`).
-- Supabase keys are Netlify environment variables, not in the repo. `set-env.mjs` fails the build if they're missing.
+- `netlify.toml` has the build command, the output folder and Node 26, because Netlify's default Node is too old for Angular 22.
+- `public/_redirects` sends every URL to `index.html`. Without it, refreshing `/groups/<id>` or opening an invite link gives a 404, because those pages don't exist as files.
+- The Supabase keys are Netlify environment variables, not in the repo, and the build fails if they're missing.
 
 ## 2026-12-10: Live on Netlify
 
-- Deployed at https://study-sync-i0ru.netlify.app/ with the Supabase keys set as Netlify environment variables. Checked on the live site: creating a group, joining via invite link in a private window, and refreshing on a deep link (no 404 thanks to `_redirects`).
-- All Dec 14 checkpoint items are done: setup, migration + RLS, anonymous auth, routing, groups + join, my grid saving real data, basic heatmap, deploy.
+- Deployed at https://study-sync-i0ru.netlify.app/. I checked creating a group, joining through the invite link in a private window, and refreshing on a deep link.
+- Everything planned for the Dec 14 checkpoint was done: setup, database with RLS, anonymous login, routing, groups and joining, my grid saving real data, a basic heatmap, and the deploy.
 
-## 2026-12-10: Redesign, part 1: UACS design tokens + sidebar shell
+## 2026-12-10: Redesign, part 1: UACS colours + sidebar
 
-- Decided to redesign. Layout/feel inspired by the Dribbble shot "Teacher Availability Calendar" (warm off-white background, white sidebar with pill-shaped active item, big titles, soft cards). Colours from UACS's own site.
-- **Getting the UACS colours:** the agent's web-page reader only returned the page text, with no CSS. Downloading the raw stylesheet found UACS's actual variables: `--color-primary: #b40e2c`, `--color-primary-dark: #8f0b23`, `--color-primary-light: #f9e7ea`, a yellow accent, and Gotham + Butler fonts. Gotham needs a paid licence, so I use Montserrat (a free look-alike) and Fraunces as a serif for titles, echoing Butler.
-- All colours, radii, shadows and fonts are CSS variables in `styles.scss`. Components should use them instead of raw hex values, so the next restyle is a one-file change.
-- **AI mistake:** the first focus ring was UACS yellow. It looked good but is only ~1.7:1 against white, below the 3:1 a focus indicator needs. Switched to dark crimson with a white gap.
-- Sidebar: brand, "My groups", a link per group (initial badge, active pill), and my short anonymous id ("your identity lives in this browser"). It collapses to a top bar under 900px.
-- **Gotcha:** the sidebar is outside the router outlet, so it renders *before* `sessionGuard` signs in, and the `anon` role can't read groups. It now waits for `userId()` in an `effect` before loading (tested). `create()`/`join()` reload the list so the sidebar shows new groups.
-- Bundle-size warning: the initial bundle went from 490.6 kB to 509 kB (126 kB gzipped transfer), over Angular's default 500 kB warning. Most of it is supabase-js, which the guards need at startup anyway. Raised the *warning* budget to 600 kB; the 1 MB error limit is unchanged.
-- The pages themselves still use the old colours; they're restyled in the next two steps.
+- I wanted it to look better. The layout is inspired by the Dribbble shot "Teacher Availability Calendar" (warm background, white sidebar, big titles, soft cards), and the colours come from the UACS website.
+- Getting the real UACS colours: Claude Code's page reader only returned text, not styles, so it downloaded the site's CSS file instead and found the actual colours (crimson `#b40e2c` and its darker and lighter versions, plus a yellow accent). UACS uses the paid Gotham font, so I used Montserrat (free and similar) and Fraunces for titles.
+- All colours, corner sizes, shadows and fonts are CSS variables in one file, so changing the look later is easy.
+- **AI mistake:** the first focus outline was UACS yellow. It looked nice, but it's barely visible on white (contrast about 1.7:1; it should be at least 3:1). Changed it to dark crimson.
+- Sidebar: logo, "My groups", one link per group, and my short anonymous id. On small screens it becomes a top bar.
+- **Problem:** the sidebar loaded before the user was signed in, so it couldn't read any groups. It now waits until there's a user (tested).
+- The bundle grew slightly over Angular's 500 kB warning, mostly because of supabase-js, which is needed at startup anyway. I raised the warning to 600 kB; the hard limit stayed at 1 MB.
 
-## 2026-12-10: Redesign, part 2: home, join and not-member pages
+## 2026-12-10: Redesign, part 2: home, join and not-a-member pages
 
-- Home: page header (eyebrow, serif title, subtitle), group cards on the left and a sticky "Create a group" card on the right, stacking below 1100px.
-- Group cards: crimson initial badge, course, member count and an **exam countdown pill** ("Exam in 41 days"), which turns crimson in the last week. `daysUntil()` (in `shared/dates.ts`) compares local calendar dates and rounds the result, so the time of day and the 23-hour day of a daylight-saving change can't make it off by one (tested).
-- Moved the form, field and error styles that were duplicated in three components into `styles.scss`, all using tokens.
-- AsyncState: soft cards (dashed border for empty, crimson tint for errors) and a small spinner, slowed down for users with `prefers-reduced-motion`. Card hover lift is also turned off for them.
-- Join and not-member pages are centered cards with an icon.
-- Slip: I first put an inline `style=` on the not-member button, then moved it into a class so all styling lives in stylesheets.
+- Home: a big title, group cards on the left and the "Create a group" form on the right (stacked on smaller screens).
+- Group cards show the course, the member count and a countdown to the exam ("Exam in 41 days"), which turns crimson in the last week. The countdown compares calendar dates, so the time of day or a daylight-saving change can't make it a day off (tested).
+- Form and error styles that were copied in three places now live in one shared stylesheet.
+- Loading, empty and error states got proper styling, and animations slow down for people who turn on "reduce motion".
+- Slip: one button first got an inline style; it was moved into the stylesheet like everything else.
 
 ## 2026-12-10: Redesign, part 3: group page, grid and heatmap
 
-- Group page layout follows the reference: a main column (my availability, group heatmap) and a right panel (invite card, members). Below 1200px the panel moves under the main column.
-- New `MemberList` component: initials avatars, "(you)" listed first, and a *Filled in / Not filled in* pill per member for the current week. The "not filled in" text moved here from the heatmap so it isn't shown twice (the test moved with it).
-- Grid and heatmap share one SCSS partial (`_week-grid.scss`) for the day headers (day name over the date number in a circle, today in solid crimson, like the reference's date chips) and time labels, so the two line up.
-- Slots are drawn as small rounded blocks with 3px gaps; free slots are solid crimson.
-- **Heatmap colour decision:** crimson scale, darker = more people free. Red can read as "bad/busy", but it keeps the whole app on-brand, and the legend ("Nobody → Everyone free") plus per-cell labels make the meaning explicit. The darkest two shades reuse `--c-primary`/`--c-primary-dark` with white text (≥ 6:1).
-- Week navigation: icon buttons around the date range, and a "This week" shortcut when you've moved away.
-- Cleanup: raw hex values repeated across components (`#6b4f00`, `#e3f3e9`) became tokens (`--c-accent-text`, `--c-success-light`). The only raw colours left are the two intermediate heatmap tints.
+- The group page now has a main column (my grid, the heatmap) and a side panel (invite link, members). On smaller screens the panel moves underneath.
+- New `MemberList`: avatars with initials, me first, and a "Filled in / Not filled in" label for this week.
+- The grid and heatmap share the same day headers and time labels so they line up. Today's date is highlighted.
+- **Colour decision:** the heatmap uses crimson, darker meaning more people are free. Red can look like "busy", but it keeps the app on-brand, and the legend ("Nobody → Everyone free") plus the labels make it clear.
+- Week navigation got arrow buttons and a "This week" shortcut.
+- Replaced repeated raw colour codes with the shared variables.
 
 ## 2026-12-24: The slot-finding algorithm
 
-- Feedback after the checkpoint: "Nothing pushed since 10 December. Live updates and session suggestions are still to come." Fair: no work happened between Dec 10 and today. Picking it up now to finish before Dec 27.
-- `core/scheduling/suggest.ts`, pure TS. For each day, slide a window of `duration / 30` slots. It can't cross midnight because the last start is `48 - length`. Keep the window if at least `minAttendees` members are free in **every** slot. There's a cheap pre-check on the per-slot counts first, then an exact check of who is free for the whole window.
-- **Ranking:** attendees (desc), then the unsociable-hours penalty (half-hours before 08:00 / after 22:00), then the earlier slot. I put the penalty *before* the date, which differs from the order in my spec: with date first, the penalty would almost never decide anything, because two windows rarely share both attendee count and start time.
-- **Overlaps:** pick greedily from the ranking and skip any candidate on the same day that overlaps a picked one or is at most 30 minutes from it. Greedy order means the better of two close candidates is always the one kept.
-- Members with nothing saved this week are returned as `notFilledIn`, separate from `busy`, as the spec asks. `minAttendees: 0` is treated as 1.
-- **A test caught a bug in my own rule.** My first rule merged only overlapping or back-to-back windows. I wrote a test expecting a 10:00–13:00 block to give one suggestion, which was wrong too: 10:00 and 12:00 are different options. Fixing the test then showed the algorithm suggesting 10:00–11:00 *and* 11:30–12:30, only 30 minutes apart, which the spec says count as one. Changed the rule to "gap ≤ 30 min = same suggestion".
-- Complexity: ≤ 336 windows × 16 slots × members. Recomputing on every change is fine, so I didn't optimise (spec: only if measurably slow).
+- Feedback after the checkpoint: "Nothing pushed since 10 December. Live updates and session suggestions are still to come." That was fair; I hadn't worked on it between Dec 10 and today. I picked it up again to finish before Dec 27.
+- To get it finished today I loosened the working agreement: Claude Code went through the remaining steps and committed each one separately, and I tested the result on the live site afterwards instead of reviewing every step first.
+- `suggest.ts` is plain TypeScript. For each day it slides a window the length of the session over the slots. It can't cross midnight because the window stops at the end of the day. A window counts if at least the minimum number of people are free for **all** of it.
+- **Ranking:** most people first, then a penalty for very early or late hours (before 08:00 or after 22:00), then the earlier time. That's a different order from my spec, which had the date before the penalty. With the date first the penalty would almost never matter, because two windows rarely have the same number of people *and* the same start time.
+- **Overlapping suggestions:** it picks the best one, then skips anything on the same day that overlaps it or starts within 30 minutes of it, then picks the next best, and so on. That way the better of two close options is always the one kept.
+- People who haven't filled in this week are listed separately as "not filled in", not just as "can't come".
+- **A test found a mistake in the AI's rule.** At first it only merged suggestions that overlapped or touched. While fixing a wrong test, we saw it suggest 10:00–11:00 *and* 11:30–12:30, only 30 minutes apart, which the spec says should count as one. Changed the rule to "30 minutes apart or less = the same suggestion".
+- It's fast enough to recalculate on every change (at most a few hundred windows per week), so no optimisation was needed.
 
 ## 2026-12-24: Suggestions on the group page
 
-- "Best times to meet" card: choose a session length (30 min – 4 h) and a minimum number of people. Suggestions are a `computed` over the availability signals, so they update whenever anyone's slots, the members or the controls change.
-- `SuggestionList` (presentational) turns member ids into names and shows "Can come", "Can't come" and "Not filled in" as a description list, numbered 1–3. The end time comes from the window *length*, so a session ending at midnight reads "24:00" instead of "00:00".
-- The empty state explains *why* there's nothing ("No time this week works for at least 2 people…") and what to try.
-- The "Schedule this" button only appears when the parent sets `canSchedule`. That keeps this commit free of a button that does nothing; sessions come next.
-- Test slip: `<dt>Can come</dt><dd>Ana</dd>` has no whitespace between the tags, so matching on `textContent` saw "Can comeAna". The tests now read the dt/dd pairs, which is more precise anyway.
+- A "Best times to meet" card where you pick the session length (30 minutes to 4 hours) and the minimum number of people. The top 3 update whenever anyone's availability changes.
+- `SuggestionList` shows who can come, who can't and who hasn't filled in. A session ending at midnight shows "24:00", not "00:00".
+- If nothing fits, it says why and what to try instead.
+- The "Schedule this" button only appeared once sessions existed, so there was never a button that did nothing.
+- Test slip: the label and the names had no space between them in the HTML, so the test read "Can comeAna". The test now reads them separately.
 
 ## 2026-12-24: Sessions
 
-- `SessionService` (signals): upcoming sessions of the group, plus `create` / `get` / `delete`. "Upcoming" means *not ended yet*: the query fetches sessions starting up to 8 h ago (the max length) and the client drops the ones already over, so a session in progress still shows.
-- "Schedule this" opens `SessionForm` in a **CDK Dialog**, where the spec's CDK requirement actually pays off: focus is trapped inside, Escape closes it, and focus returns to the button that opened it. The topic field gets initial focus with `cdkFocusInitial`.
-- Start time: `slotStartDate()` builds the local date-time from calendar fields (not by adding milliseconds, which a daylight-saving week would shift), then `toISOString()` stores it in UTC so everyone sees the same moment.
-- `SessionCard` (date tile, time, place, "in 3 days") in an "Upcoming sessions" card on the group page. It shows the exam countdown above the list, as the spec asks.
-- `/groups/:id/sessions/:sessionId` (behind `memberGuard`): details, who scheduled it, and who is free then according to their grid (it loads that week's availability, reusing `AvailabilityService`). Only the creator sees "Delete". RLS enforces it anyway: anyone else's delete affects 0 rows, which the service turns into an error.
-- Slips: Sass refused `@use '@angular/cdk'` at the bottom of `styles.scss` (`@use` must come first). I also wrote a `.filter(x => x % 48 >= 0)` that was always true, and copied a local-date formatter twice; removed the first and moved the second into `shared/dates.ts`.
+- `SessionService` keeps the group's upcoming sessions and can create, open and delete them. A session that's still going counts as upcoming.
+- "Schedule this" opens a form in a CDK dialog, which is where the CDK really helps: focus stays inside the dialog, Escape closes it, and focus goes back to the button afterwards.
+- The start time is built from the calendar date and time, so a daylight-saving week can't shift it, and it's stored in UTC so everyone sees the same moment.
+- Session cards (date, time, place, "in 3 days") on the group page, under the exam countdown.
+- A session details page with who scheduled it and who is free then according to their grid. Only the creator sees "Delete", and the database blocks anyone else anyway.
+- AI slips: a Sass `@use` line put in the wrong place, a filter that never filtered anything, and a date function copied twice. All cleaned up.
 
 ## 2026-12-24: Live updates (Supabase Realtime)
 
-- Migration `20261224120000_realtime.sql` adds `availability`, `members` and `sessions` to the `supabase_realtime` publication. Realtime checks each subscriber's RLS SELECT policy, so nobody receives rows from groups they're not in.
-- `availability` has no `group_id`, so it can't be filtered by group on the server. The service receives the changes RLS allows and keeps only those for members of the open group and the week on screen. Members and sessions are filtered server-side with `group_id=eq.<id>`.
-- **Ignore my own echo:** when my save comes back as a change event, it may be older than edits I've made since, so the event would undo them. My own grid stays the source of truth in this tab (tested). Downside: the same person in two tabs won't see their own edits sync; acceptable.
-- On reconnect after an error, the service reloads once, because changes made while offline are never sent. A "Live" / "Reconnecting…" indicator shows on the heatmap card.
-- Sessions: any change reloads the (short) list, which is simpler than patching it.
-- Subscriptions live in an `effect` with `onCleanup`, so they're removed when you switch group or leave the page.
-- **Bug I caught in review:** a DELETE event only carries the primary key `(member_id, week_start)`. The first version deleted the member's slots from the *visible* week whatever week was deleted. Now it checks the week first (tested).
+- A small migration turns on live updates for availability, members and sessions. Supabase still applies RLS, so nobody gets updates from groups they're not in.
+- Availability can't be filtered by group on the server, so the app ignores changes for other groups and other weeks. Members and sessions are filtered on the server.
+- **Ignoring my own changes:** when my save comes back as a live update, it can be older than what I've clicked since, so it would undo my latest clicks. The app ignores updates for my own grid (tested). Downside: the same person in two tabs won't see their own changes sync.
+- After a lost connection it reloads once, because changes made while offline are never sent. A "Live" / "Reconnecting…" label shows on the heatmap.
+- **Bug caught in review:** a delete event only says which member and week. The first version cleared that member's slots on whatever week was on screen. It now checks the week first (tested).
 
-## 2026-12-24: Shift+arrow range selection
+## 2026-12-24: Selecting a range with Shift+arrows
 
-- Shift+arrows select a *rectangle* from the anchor (the cell where Shift was first pressed) to the focused cell, and spread the **anchor's state** over it: mark one cell free with Space, then Shift+arrow to extend it; start from an empty cell to clear a range instead. Same idea as the pointer drag, where the first cell decides paint vs. erase.
-- The range is recomputed from the slots as they were when Shift was pressed, so arrowing back shrinks it and restores the cells it no longer covers. Releasing Shift (`keyup.shift`) ends the range.
-- Every step emits one change; the 500 ms debounced save turns a quick sequence into one request.
-- Tests: rectangle fill, shrinking back, clearing from an empty anchor, and a new range after Shift is released. The test host feeds emitted slots back in as the input, like the real page does.
-- Netlify told me I've used 50% of the free build credits; every push to `main` is a build. From here I commit per step but push only once at the end.
+- Hold Shift and use the arrows to select a rectangle from where you started. The starting cell decides whether the range gets marked or cleared, just like dragging with the mouse.
+- Going back with the arrows shrinks the range and restores the cells it no longer covers. Letting go of Shift ends the range.
+- Quick key presses still turn into one save.
+- Netlify said I had used 50% of the free build credits, and every push is a build. From here on I committed each step but only pushed once at the end.
 
-## 2026-12-24: Mobile layout: one day at a time
+## 2026-12-24: Mobile: one day at a time
 
-- Under 700px the grid and heatmap show **one day**, with a 7-button day picker above each, starting on today. CDK `BreakpointObserver` turns the media query into a signal (`toSignal`), so the template can switch between `[0..6]` and `[selectedDay]`.
-- Grid and heatmap got a `days` input; the grid's column count follows it through a CSS variable (`[style.--days]`). Left/right arrows move between the *visible* days only, and if the focused cell's day gets hidden, the Tab stop moves to the same time on the visible day (tested).
-- Day picker = toggle buttons with `aria-pressed`, not ARIA tabs: one picker controls two views (grid + heatmap), which doesn't fit the one-tab-one-panel pattern.
-- Slip: I first committed a broken placeholder test to the working tree (the render helper didn't expose what it needed). Replaced it with a real test before committing.
+- On screens under 700px the grid and heatmap show one day, with seven day buttons above them, starting on today.
+- The arrow keys only move between visible days, and if the day you were on gets hidden, the keyboard focus moves to the visible day (tested).
+- The day buttons are simple toggle buttons rather than tabs, because one set of buttons controls two views.
+- AI slip: a broken placeholder test was written first; it was replaced with a real test before committing.
 
-## 2026-12-24: Accessibility and error-state pass
+## 2026-12-24: Accessibility and error states
 
-Went through every screen looking for silent failures and keyboard gaps:
-- **Copy invite link** could fail silently (clipboard permissions, insecure context). It now shows a message and selects the link so you can press Ctrl+C.
-- The suggestions, heatmap and members cards rendered *nothing* while loading or after an error. They now go through `AsyncState` (loading text, or error + Retry) like everything else.
-- Sidebar: shows "Couldn't load your groups" instead of an empty list.
-- **Skip link** ("Skip to content") as the first focusable element, so keyboard users don't tab through the sidebar on every page. It focuses `<main>` in code instead of following `#main`, which the router would treat as navigation.
-- **Focus after navigation:** an SPA doesn't move focus like a full page load does, so keyboard and screen-reader users stayed on the link they had clicked. `<main tabindex="-1">` now gets focus after each in-app navigation (not on the first load).
-- Already in place from earlier steps: labelled form fields with `aria-describedby` errors, `role=alert`/`status` messages, `aria-live` save state, the grid's ARIA labels and roving tabindex, the CDK dialog focus trap, a focus ring with ≥ 3:1 contrast, and `prefers-reduced-motion` handling.
-- Slip: one of my edits left an `@if` block where an `</app-async-state>` should be; counting opening vs. closing tags caught it before the build did.
+Went through every screen looking for things that fail silently or don't work with the keyboard:
+- **Copy invite link** could fail without any message. Now it says so and selects the link so you can copy it yourself.
+- The suggestions, heatmap and member cards showed nothing at all while loading or after an error. They now use `AsyncState` like everything else.
+- The sidebar says "Couldn't load your groups" instead of showing an empty list.
+- A **"Skip to content"** link lets keyboard users jump past the sidebar.
+- **Focus after navigation:** in a single-page app focus doesn't move when the page changes, so keyboard and screen-reader users stayed on the link they had clicked. The main area now gets focus after each navigation.
+- AI slip: an edit removed a closing tag; it was caught before the build.
 
 ## 2026-12-24: Extra feature: session RSVPs
 
-Picked from four options (RSVPs, add-to-calendar, copy last week, study plan to the exam) because it reuses the project's hard rule instead of side-stepping it: everyone sees the answers, only you can change yours, enforced in the database.
-- **Table** `rsvps (session_id, member_id, status)`, primary key on the pair, so one answer per member per session. RLS: read if you're in the session's group; write only if the member row is yours **and** the session is in that member's group. Without the second part I could pair my member row from group X with a session of group Y. A column grant allows updating `status` only.
-- **Dead end:** the plan was a plain client upsert. But supabase-js/PostgREST upserts write *every* sent column in `DO UPDATE SET`, and the column grant forbids updating `session_id`/`member_id`, so it would have failed with "permission denied". Replaced with `set_rsvp(session, status)`, a **security invoker** function (RLS still applies) that looks up my member row from `auth.uid()` and only updates the status. The client never sends a member id.
-- **RLS test** extended: B answers and changes their mind (same row), can read A's answer, can't update/delete/overwrite it; an outsider can't read RSVPs, can't answer from their own group's member row, and `set_rsvp` refuses them.
-- **UI:** two toggle buttons (`aria-pressed`) and three lists. The answer shows straight away (optimistic) and is rolled back with an error if the database refuses it. Changes from others arrive via Realtime: the session page listens to that session's RSVPs; the group page listens to all RSVPs (no `group_id` column to filter on; RLS limits it to my groups) and reloads the list, which embeds the answers with `rsvps(member_id, status)`.
-- Whoever schedules a session is answered as "going" right after creating it. If that fails the session is still created; they can answer on its page.
-- The "no answer" list hints "free by grid" for people whose availability covers the session, so you know whom to nudge.
-- Tests: summary helper (order, nobody answered, answers from people who left), `withRsvp`, the card's going count, and the session page (shows lists, saves, rolls back). 93 tests. Not pushed yet: the migration has to run in Supabase first, and each push costs a Netlify build.
+I wanted one more feature to make the project stand out. Claude Code suggested four (RSVPs, add to calendar, copy last week, a study plan up to the exam). I picked RSVPs because it follows the same main rule as the rest of the app: everyone sees the answers, but you can only change your own, enforced in the database.
+- New table `rsvps` with one answer per member per session. You can read the answers if you're in the session's group. You can only write your own, and only for a session in your own group; otherwise someone could use their member row from one group to answer for a session in another.
+- **Dead end:** the first plan was a normal "insert or update" from the browser. That would have failed, because Supabase's version tries to update every column and the database only allows changing the answer. Replaced it with a database function, `set_rsvp(session, answer)`, that finds your member row itself, so the browser never even sends a member id.
+- The RLS test checks that you can answer and change your mind, can see other people's answers, but can't change them, and that outsiders can't see or answer anything. I ran it in Supabase and it passed.
+- On the session page: "I'm going" and "Can't make it" buttons, and three lists (going, can't make it, no answer yet). Your answer shows straight away and is undone with a message if saving fails. Other people's answers appear live.
+- Session cards show how many people are going, and whoever schedules a session is automatically marked as going.
+- People who haven't answered but are free according to their grid get a "free by grid" hint, so you know whom to remind.
+- At first I couldn't find the feature on the live site, because it's inside a session's page, not on the group page.
 
 ## 2026-12-24: Example group for first-time visitors
 
-Goal: someone opening the app for the first time (e.g. the professor) shouldn't have to create a group and find friends before seeing anything.
-- **This breaks a rule from my own spec** ("real data only: no seed or placeholder records"). I decided the demo is worth it and recorded the exception in CLAUDE.md. I kept it contained: no rows in any migration; each visitor gets a **private copy** made on demand; it's clearly labelled as an example.
-- First try was a one-off SQL script with fake auth users behind each member, run by hand. Dropped it: it only gave *me* a demo, not every new visitor.
-- **Made-up members have no login.** `members.user_id` became nullable, with a check that it's null *only* when `is_example` is true. No RLS policy had to change: every write policy compares `user_id` with `auth.uid()`, and NULL never equals anything, so nobody can edit those members. The unique `(group_id, user_id)` ignores NULLs, so a group can have eight of them.
-- `create_example_group(name, week_start, tz)` is **security definer** (it inserts member rows without a user, which `members_insert` forbids), but only ever creates a group owned by the caller. It's idempotent (returns the existing one) and takes an advisory lock so two tabs can't create two. The client sends its local Monday and time zone because the server can't know them; the Monday is validated.
-- Random availability: weekday afternoons/evenings and weekend mornings for this and next week, so the heatmap and suggestions have real overlaps. The example session's RSVPs match the grid: free for the whole session = going.
-- Home page: if loading my groups succeeded and I have none, it opens the example and shows a hint. It doesn't try after a failed load (I might have groups), and a failure shows an error with Try again.
-- The visitor is called "Guest": "You" rendered as "You (you)" in the member list.
-- **Mistakes:** one test asserted the RPC was called with no arguments (it's called with the name and Monday); and when fixing a timing issue in the tests, a search-and-replace also rewrote the line *inside* my `settle()` helper, so it called itself forever and every test timed out. I blamed `setTimeout` first before reading the helper.
-- RLS test: created once per user (second call returns the same id), eight example members, their availability can't be edited, no member without a user can be inserted directly, and another user can't see my example group. 97 tests.
+I wanted someone opening the app for the first time (like the professor) to see it working right away, without creating a group and inviting people first.
+- **This goes against a rule in my own spec** ("real data only: no seed or placeholder records"). I decided a demo is worth it and wrote the exception into CLAUDE.md. It's kept small: nothing is put in the database ahead of time, every visitor gets their own private copy when they first open the app, and it's clearly labelled as an example.
+- First version: a SQL script I'd run once by hand. That only gave *me* a demo, not every new visitor, so it was dropped.
+- The made-up members (first names of people from my class) have **no login**. The database allows a member without a user only if it's marked as an example. No security rules had to change: every rule compares the member's user with the person logged in, and an empty user never matches anyone, so nobody can edit those members.
+- `create_example_group()` gets extra database permissions, because normal rules don't allow members without a login. It only ever creates a group owned by the person calling it, and only once: calling it again returns the same group, even from two tabs at the same time.
+- The made-up availability is random but realistic (weekday afternoons and evenings, weekend mornings), so the heatmap and suggestions have real overlaps. The example session's RSVPs match each person's grid.
+- On the home page: if my groups load fine and I have none, the example group is created and a short explanation appears. If loading fails it doesn't try, because I might have groups after all, and if creating fails there's an error with Try again.
+- The visitor is called "Guest", because "You" showed up as "You (you)".
+- **AI mistakes:** one test checked the wrong arguments, and while fixing another test a find-and-replace also changed a line inside the test's own helper, so it called itself forever and every test timed out. Claude Code first blamed the browser timer before looking at the helper.
+- **My mistake:** I tested in a private window before the code was pushed, so of course there was no example group. After the push it worked.
+- I ran the RLS test in Supabase: an example group is made only once per person, its eight members can't be edited, members without a login can't be added directly, and other people can't see your example group. It passed. 97 tests in total.
