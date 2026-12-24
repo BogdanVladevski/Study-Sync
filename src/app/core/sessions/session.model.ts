@@ -1,3 +1,5 @@
+import { Rsvp } from './rsvp';
+
 /** A confirmed study session (a row of `sessions`). */
 export interface Session {
   id: string;
@@ -9,6 +11,8 @@ export interface Session {
   location: string;
   /** auth user id of whoever scheduled it; only they can delete it (RLS). */
   createdBy: string;
+  /** Everyone's "going / can't make it" answers (readable by the whole group). */
+  rsvps: Rsvp[];
 }
 
 export interface NewSession {

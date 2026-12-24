@@ -18,5 +18,6 @@ export class SessionCard {
   protected readonly end = computed(
     () => new Date(this.start().getTime() + this.session().durationMinutes * 60_000),
   );
+  protected readonly going = computed(() => this.session().rsvps.filter((r) => r.status === 'going').length);
   protected readonly when = computed(() => countdownLabel(daysUntil(toLocalIsoDate(this.start()))));
 }

@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { SessionCard } from './session-card';
 
 describe('SessionCard', () => {
-  it('links to the session and shows time, place and a countdown', async () => {
+  it('links to the session and shows time, place, countdown and how many are going', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(SessionCard);
     const start = new Date();
@@ -12,6 +12,11 @@ describe('SessionCard', () => {
     fixture.componentRef.setInput('session', {
       id: 's1', groupId: 'g1', startTime: start.toISOString(), durationMinutes: 60,
       topic: 'Graphs', location: 'Library', createdBy: 'u1',
+      rsvps: [
+        { memberId: 'm1', status: 'going' },
+        { memberId: 'm2', status: 'not_going' },
+        { memberId: 'm3', status: 'going' },
+      ],
     });
     await fixture.whenStable();
 
@@ -21,5 +26,6 @@ describe('SessionCard', () => {
     expect(link.textContent).toContain('14:00–15:00');
     expect(link.textContent).toContain('Library');
     expect(link.textContent).toContain('in 3 days');
+    expect(link.textContent).toContain('2 going'); // "can't make it" isn't counted
   });
 });

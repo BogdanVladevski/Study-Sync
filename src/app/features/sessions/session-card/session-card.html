@@ -9,6 +9,7 @@
       {{ start() | date: 'EEEE' }}, {{ start() | date: 'HH:mm' }}–{{ end() | date: 'HH:mm' }}
       @if (session().location) { · {{ session().location }} }
     </span>
+    <span class="session__going">✓ {{ going() }} going</span>
   </span>
   <span class="pill pill--accent">{{ when() }}</span>
 </a>

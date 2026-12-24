@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { SUPABASE } from '../supabase';
 import { NewSession, Session } from './session.model';
+import { RsvpStatus } from './rsvp';
 
 interface SessionRow {
   id: string;
@@ -11,9 +12,12 @@ interface SessionRow {
   topic: string;
   location: string;
   created_by: string;
+  rsvps?: { member_id: string; status: RsvpStatus }[];
 }
 
-const COLUMNS = 'id, group_id, start_time, duration_minutes, topic, location, created_by';
+// `rsvps(...)` embeds each session's answers in the same request (PostgREST
+// follows the rsvps.session_id foreign key). RLS applies to the embedded rows too.
+const COLUMNS = 'id, group_id, start_time, duration_minutes, topic, location, created_by, rsvps(member_id, status)';
 
 function toSession(r: SessionRow): Session {
   return {
@@ -24,6 +28,7 @@ function toSession(r: SessionRow): Session {
     topic: r.topic,
     location: r.location,
     createdBy: r.created_by,
+    rsvps: (r.rsvps ?? []).map((x) => ({ memberId: x.member_id, status: x.status })),
   };
 }
 
@@ -56,6 +61,9 @@ export class SessionService {
         { event: '*', schema: 'public', table: 'sessions', filter: `group_id=eq.${groupId}` },
         () => void this.loadUpcoming(groupId),
       )
+      // rsvps has no group_id to filter on, so listen to all RSVP changes:
+      // RLS means we only receive those of our own groups. A reload is cheap.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rsvps' }, () => void this.loadUpcoming(groupId))
       .subscribe();
     this.channel = channel;
     return () => this.unwatch();
@@ -109,7 +117,15 @@ export class SessionService {
       .select(COLUMNS)
       .single<SessionRow>();
     if (error) throw error;
-    const created = toSession(data);
+    let created = toSession(data);
+    // Whoever schedules a session is going. If this fails the session still
+    // exists and they can answer on its page, so don't fail the whole create.
+    try {
+      await this.setRsvp(created.id, 'going');
+      created = { ...created, rsvps: (await this.get(created.id)).rsvps };
+    } catch {
+      /* keep the session without an answer */
+    }
     if (created.groupId === this.groupId) {
       this._upcoming.update((list) =>
         [...list, created].sort((a, b) => a.startTime.localeCompare(b.startTime)),
@@ -122,6 +138,28 @@ export class SessionService {
     const { data, error } = await this.supabase.from('sessions').select(COLUMNS).eq('id', id).single<SessionRow>();
     if (error) throw error;
     return toSession(data);
+  }
+
+  /**
+   * Set my answer for a session. The database function finds my member row
+   * from auth.uid(), so nobody can answer for someone else (RLS too).
+   */
+  async setRsvp(sessionId: string, status: RsvpStatus): Promise<void> {
+    const { error } = await this.supabase.rpc('set_rsvp', { p_session_id: sessionId, p_status: status });
+    if (error) throw error;
+  }
+
+  /** Live updates of one session's answers. Returns an unsubscribe function. */
+  watchRsvps(sessionId: string, onChange: () => void): () => void {
+    const channel = this.supabase
+      .channel(`session-${sessionId}-rsvps`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'rsvps', filter: `session_id=eq.${sessionId}` },
+        onChange,
+      )
+      .subscribe();
+    return () => void this.supabase.removeChannel(channel);
   }
 
   /** Only the creator can delete (enforced by RLS: others delete 0 rows). */
