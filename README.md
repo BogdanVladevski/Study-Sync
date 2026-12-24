@@ -7,6 +7,16 @@ Built for the Internet Programming course at UACS.
 - **Deployed URL:** https://study-sync-i0ru.netlify.app/
 - **Stack:** Angular 22 (standalone, signals, strict TS), Supabase (Postgres + RLS + Realtime + anonymous auth), SCSS + CSS Grid, Vitest, Netlify.
 
+## Features
+
+- **Groups with invite links.** Create a group (name, course, exam date) and share its link; joining needs only a display name.
+- **Weekly availability grid** of 30-minute slots (07:00–23:00): click or drag with mouse/touch, or use the keyboard (arrows, Space, Shift+arrows for a range). Saves automatically.
+- **Live heatmap** of how many members are free in each slot, updated in real time.
+- **Suggested times:** the top 3 slots for a chosen session length and minimum attendance, with who can come, who can't and who hasn't filled in.
+- **Sessions:** confirm a suggestion with topic and location, see upcoming sessions with countdowns to them and to the exam, and open session details.
+- **Responsive:** full week on desktop, one day with day buttons on phones.
+- **Own data only:** you can see your group but can only change your own availability, enforced by row-level security in the database.
+
 ## Setup
 
 Requirements: Node.js 22.22.3+ / 24.15+ / 26+ (required by Angular CLI 22).
@@ -43,11 +53,59 @@ The anon key is shipped to the browser and is public by design. Data is protecte
 - **Your identity is tied to this browser.** Clearing site data, using private mode or switching device makes you a *new* member, and you can no longer edit your old availability.
 - Row-level security enforces in the database that you can only change your own availability, member row and sessions. See the comments in the migration.
 
+## Architecture
+
+```
+src/app/
+  core/            services, models and pure logic (no UI)
+    scheduling/    slots.ts, heatmap.ts, suggest.ts: pure TS, no Angular imports
+    auth/ groups/ availability/ sessions/   services holding state as signals
+  features/        reusable components (AvailabilityGrid, GroupHeatmap, SuggestionList,
+                   SessionCard, SessionForm, GroupList, JoinGroup, MemberList, DayPicker)
+  pages/           routed pages that wire services to components
+  shared/          AsyncState, Sidebar, validators, date helpers
+supabase/          SQL migrations (schema, RLS, realtime) and the RLS test
+```
+
+- **State management:** Angular signals in a few injectable services (`AuthService`, `GroupService`, `AvailabilityService`, `SessionService`). Each holds a little state (a list, a loading flag, an error) and derived values are `computed`, e.g. the suggestions recompute whenever availability changes. That's enough for an app this size; a store library like NgRx would add actions/reducers without solving a problem we have.
+- **Components are presentational** where possible (inputs in, outputs out) and pages own the data flow, which makes components easy to test with plain data.
+- **Routes:** `/`, `/groups/:id`, `/groups/:id/sessions/:sessionId`, `/join/:inviteCode`. A `sessionGuard` signs in anonymously before any page; a `memberGuard` sends non-members to an explanation page.
+
+## The hard part: finding the best times
+
+[`core/scheduling/suggest.ts`](src/app/core/scheduling/suggest.ts) is pure TypeScript:
+
+1. Each member's availability is a set of slot indexes (`day * 48 + halfHour`, Monday 00:00 = 0).
+2. Count members free per slot (shared with the heatmap).
+3. For each day, slide a window of the session's length; it never crosses midnight. Keep windows where at least the minimum number of people are free in **every** slot.
+4. Rank by attendees, then fewer half-hours outside 08:00–22:00, then earlier in the week.
+5. Pick greedily, skipping windows that overlap or are within 30 minutes of a better one, until there are 3.
+
+Members with nothing saved for the week are reported as "not filled in" rather than busy. Everything is recomputed on each change: at most 336 windows × 16 slots × members, which is instant.
+
 ## Tests
 
 ```bash
-npm test           # Vitest via ng test
+npm test           # Vitest via ng test: unit + component tests
 ```
+
+85 tests, including:
+- the algorithm's edge cases: nobody free, midnight, overlapping and 30-minutes-apart candidates, members who haven't filled in, ranking and penalty;
+- the grid: keyboard navigation, Space, Shift+arrow ranges, pointer click and drag, read-only mode for another member's data, the one-day mobile view;
+- `AvailabilityService`: debounced and serialized saving, retry, live updates (other weeks, own echo, strangers);
+- `SuggestionList`, `SessionForm`, `SessionCard`, `JoinGroup`, `AsyncState`, the guards and `AuthService`, each against fakes (no network).
+
+The database rules are tested separately by [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql).
+
+## Accessibility
+
+Semantic landmarks with a skip link, focus moved to the page after navigation, labelled form fields with linked error messages, a keyboard-operable grid (roving tabindex, an ARIA label per slot), a focus-trapped CDK dialog, announced loading/save/error states, focus rings with ≥ 3:1 contrast, and reduced motion honoured.
+
+## Known limitations
+
+- Identity is per browser (see above); there's no "claim with email" upgrade.
+- Times are stored in UTC and shown in each viewer's local time. The weekly grid itself is in local time, so a group spread over time zones would see shifted grids.
+- The same person in two tabs doesn't see their own edits sync between tabs (the app ignores the echo of its own saves on purpose; see DEVLOG).
 
 ## Deploy
 
@@ -71,6 +129,8 @@ Hosted on **Netlify**, auto-deployed from `main`.
   - Heatmap: counting function, GroupHeatmap component and tests.
   - Deploy: Netlify config and SPA fallback.
   - Redesign: UACS colour tokens (extracted from uacs.edu.mk's CSS), sidebar layout, restyled pages.
-  - _More entries are added as the project progresses._
+  - Scheduling algorithm and its edge-case tests (after I approved the design).
+  - Suggestions, sessions (CDK dialog), Supabase Realtime subscriptions, Shift+arrow ranges, the mobile one-day layout, and the accessibility/error-state pass.
+  - Drafting README and DEVLOG entries, which I edited.
 
-All AI output is reviewed by me before each commit; see [`DEVLOG.md`](DEVLOG.md) for where it helped and where it got things wrong.
+Every step is a separate commit so it can be reviewed on its own; [`DEVLOG.md`](DEVLOG.md) records where the AI helped and where it got things wrong.
