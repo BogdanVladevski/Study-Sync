@@ -130,3 +130,13 @@
 - **Heatmap colour decision:** crimson scale, darker = more people free. Red can read as "bad/busy", but it keeps the whole app on-brand, and the legend ("Nobody → Everyone free") plus per-cell labels make the meaning explicit. The darkest two shades reuse `--c-primary`/`--c-primary-dark` with white text (≥ 6:1).
 - Week navigation: icon buttons around the date range, and a "This week" shortcut when you've moved away.
 - Cleanup: raw hex values repeated across components (`#6b4f00`, `#e3f3e9`) became tokens (`--c-accent-text`, `--c-success-light`). The only raw colours left are the two intermediate heatmap tints.
+
+## 2026-12-24: The slot-finding algorithm
+
+- Feedback after the checkpoint: "Nothing pushed since 10 December. Live updates and session suggestions are still to come." Fair: no work happened between Dec 10 and today. Picking it up now to finish before Dec 27.
+- `core/scheduling/suggest.ts`, pure TS. For each day, slide a window of `duration / 30` slots. It can't cross midnight because the last start is `48 - length`. Keep the window if at least `minAttendees` members are free in **every** slot. There's a cheap pre-check on the per-slot counts first, then an exact check of who is free for the whole window.
+- **Ranking:** attendees (desc), then the unsociable-hours penalty (half-hours before 08:00 / after 22:00), then the earlier slot. I put the penalty *before* the date, which differs from the order in my spec: with date first, the penalty would almost never decide anything, because two windows rarely share both attendee count and start time.
+- **Overlaps:** pick greedily from the ranking and skip any candidate on the same day that overlaps a picked one or is at most 30 minutes from it. Greedy order means the better of two close candidates is always the one kept.
+- Members with nothing saved this week are returned as `notFilledIn`, separate from `busy`, as the spec asks. `minAttendees: 0` is treated as 1.
+- **A test caught a bug in my own rule.** My first rule merged only overlapping or back-to-back windows. I wrote a test expecting a 10:00–13:00 block to give one suggestion, which was wrong too: 10:00 and 12:00 are different options. Fixing the test then showed the algorithm suggesting 10:00–11:00 *and* 11:30–12:30, only 30 minutes apart, which the spec says count as one. Changed the rule to "gap ≤ 30 min = same suggestion".
+- Complexity: ≤ 336 windows × 16 slots × members. Recomputing on every change is fine, so I didn't optimise (spec: only if measurably slow).
