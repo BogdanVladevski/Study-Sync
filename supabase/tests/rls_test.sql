@@ -128,8 +128,8 @@ begin
 
   -- Example group: my own copy, made-up members nobody can edit ------------
   perform pg_temp.act_as(a);
-  eg := public.create_example_group('You', date_trunc('week', current_date)::date, 'Europe/Skopje');
-  if public.create_example_group('You', date_trunc('week', current_date)::date, 'Europe/Skopje') <> eg then
+  eg := public.create_example_group('Guest', date_trunc('week', current_date)::date, 'Europe/Skopje');
+  if public.create_example_group('Guest', date_trunc('week', current_date)::date, 'Europe/Skopje') <> eg then
     raise exception 'FAIL: a second call created a second example group';
   end if;
   select count(*) into n from public.members where group_id = eg and is_example;
