@@ -78,3 +78,15 @@ function toIsoDate(d: Date): string {
   const dd = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
+
+/**
+ * Local start time of `slot` in the given week, e.g. Tuesday 14:00.
+ * Built from calendar fields (not by adding milliseconds), so a daylight-saving
+ * change during the week can't shift it by an hour.
+ */
+export function slotStartDate(weekStart: string, slot: number): Date {
+  const d = dateOfDay(weekStart, dayOf(slot));
+  const half = halfHourOf(slot);
+  d.setHours(Math.floor(half / 2), (half % 2) * 30, 0, 0);
+  return d;
+}

@@ -85,6 +85,8 @@
               [members]="availability.members()"
               [weekStart]="weekStart()"
               [minAttendees]="minAttendees()"
+              [canSchedule]="true"
+              (schedule)="schedule($event)"
             />
           }
         </section>
@@ -103,6 +105,28 @@
       </div>
 
       <aside class="group-aside" aria-label="Group details">
+        <section aria-labelledby="sessions-heading" class="card">
+          <h2 id="sessions-heading">Upcoming sessions</h2>
+          @if (g.examDate) {
+            @let examDays = daysUntil(g.examDate);
+            <p class="hint">Exam {{ countdownLabel(examDays) }}{{ examDays > 0 ? ': plan your sessions before then.' : '.' }}</p>
+          }
+          <app-async-state
+            [loading]="sessions.loading()"
+            [error]="sessions.error()"
+            [empty]="sessions.upcoming().length === 0"
+            loadingText="Loading sessions…"
+            emptyText="No sessions yet. Pick one of the best times and press “Schedule this”."
+            (retry)="sessions.loadUpcoming(id())"
+          >
+            <ul class="session-list">
+              @for (s of sessions.upcoming(); track s.id) {
+                <li><app-session-card [session]="s" /></li>
+              }
+            </ul>
+          </app-async-state>
+        </section>
+
         <section aria-labelledby="invite-heading" class="card">
           <h2 id="invite-heading">Invite friends</h2>
           <p class="hint">Anyone with this link can join with just a name.</p>

@@ -148,3 +148,12 @@
 - The empty state explains *why* there's nothing ("No time this week works for at least 2 people…") and what to try.
 - The "Schedule this" button only appears when the parent sets `canSchedule`. That keeps this commit free of a button that does nothing; sessions come next.
 - Test slip: `<dt>Can come</dt><dd>Ana</dd>` has no whitespace between the tags, so matching on `textContent` saw "Can comeAna". The tests now read the dt/dd pairs, which is more precise anyway.
+
+## 2026-12-24: Sessions
+
+- `SessionService` (signals): upcoming sessions of the group, plus `create` / `get` / `delete`. "Upcoming" means *not ended yet*: the query fetches sessions starting up to 8 h ago (the max length) and the client drops the ones already over, so a session in progress still shows.
+- "Schedule this" opens `SessionForm` in a **CDK Dialog**, where the spec's CDK requirement actually pays off: focus is trapped inside, Escape closes it, and focus returns to the button that opened it. The topic field gets initial focus with `cdkFocusInitial`.
+- Start time: `slotStartDate()` builds the local date-time from calendar fields (not by adding milliseconds, which a daylight-saving week would shift), then `toISOString()` stores it in UTC so everyone sees the same moment.
+- `SessionCard` (date tile, time, place, "in 3 days") in an "Upcoming sessions" card on the group page. It shows the exam countdown above the list, as the spec asks.
+- `/groups/:id/sessions/:sessionId` (behind `memberGuard`): details, who scheduled it, and who is free then according to their grid (it loads that week's availability, reusing `AvailabilityService`). Only the creator sees "Delete". RLS enforces it anyway: anyone else's delete affects 0 rows, which the service turns into an error.
+- Slips: Sass refused `@use '@angular/cdk'` at the bottom of `styles.scss` (`@use` must come first). I also wrote a `.filter(x => x % 48 >= 0)` that was always true, and copied a local-date formatter twice; removed the first and moved the second into `shared/dates.ts`.

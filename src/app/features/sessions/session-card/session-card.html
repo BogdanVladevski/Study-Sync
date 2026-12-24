@@ -1,0 +1,14 @@
+<a class="session" [routerLink]="['/groups', session().groupId, 'sessions', session().id]">
+  <span class="session__date" aria-hidden="true">
+    <span class="session__day">{{ start() | date: 'd' }}</span>
+    <span class="session__month">{{ start() | date: 'MMM' }}</span>
+  </span>
+  <span class="session__body">
+    <span class="session__topic">{{ session().topic }}</span>
+    <span class="session__meta">
+      {{ start() | date: 'EEEE' }}, {{ start() | date: 'HH:mm' }}–{{ end() | date: 'HH:mm' }}
+      @if (session().location) { · {{ session().location }} }
+    </span>
+  </span>
+  <span class="pill pill--accent">{{ when() }}</span>
+</a>

@@ -1,28 +1,34 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { GroupService } from '../../core/groups/group.service';
 import { GroupDetails } from '../../core/groups/group.model';
 import { AvailabilityService } from '../../core/availability/availability.service';
-import { addWeeks, dateOfDay, weekStartOf } from '../../core/scheduling/slots';
+import { addWeeks, dateOfDay, slotStartDate, weekStartOf } from '../../core/scheduling/slots';
 import { AsyncState } from '../../shared/async-state/async-state';
 import { GroupHeatmap } from '../../features/availability/group-heatmap/group-heatmap';
 import { MemberList } from '../../features/availability/member-list/member-list';
 import { countdownLabel, daysUntil } from '../../shared/dates';
 import { SuggestionList } from '../../features/suggestions/suggestion-list/suggestion-list';
-import { suggestTimes } from '../../core/scheduling/suggest';
+import { Suggestion, suggestTimes } from '../../core/scheduling/suggest';
+import { SessionService } from '../../core/sessions/session.service';
+import { SessionCard } from '../../features/sessions/session-card/session-card';
+import { SessionForm, SessionFormData } from '../../features/sessions/session-form/session-form';
 import { AvailabilityGrid } from '../../features/availability/availability-grid/availability-grid';
 
 /** "/groups/:id": my editable availability, the group heatmap, invite link and members. */
 @Component({
   selector: 'app-group-page',
-  imports: [AsyncState, DatePipe, FormsModule, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList],
+  imports: [AsyncState, DatePipe, FormsModule, AvailabilityGrid, GroupHeatmap, MemberList, SuggestionList, SessionCard],
   templateUrl: './group.page.html',
   styleUrl: './group.page.scss',
 })
 export class GroupPage {
   private readonly groups = inject(GroupService);
   protected readonly availability = inject(AvailabilityService);
+  protected readonly sessions = inject(SessionService);
+  private readonly dialog = inject(Dialog);
 
   /** Bound from the :id route param (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -58,6 +64,7 @@ export class GroupPage {
   constructor() {
     // Re-runs when :id changes (navigating group -> group reuses this component).
     effect(() => void this.load(this.id()));
+    effect(() => void this.sessions.loadUpcoming(this.id()));
     // Re-runs when the group or the week changes.
     effect(() => void this.availability.load(this.id(), this.weekStart()));
     // Don't lose an edit made just before leaving the page.
@@ -82,6 +89,19 @@ export class GroupPage {
 
   protected changeWeek(delta: number): void {
     this.weekStart.update((w) => addWeeks(w, delta));
+  }
+
+  /** "Schedule this": confirm the suggestion with topic + location in a dialog. */
+  protected schedule(suggestion: Suggestion): void {
+    const names = new Map(this.availability.members().map((m) => [m.id, m.displayName]));
+    const data: SessionFormData = {
+      groupId: this.id(),
+      start: slotStartDate(this.weekStart(), suggestion.startSlot),
+      durationMinutes: (suggestion.endSlot - suggestion.startSlot) * 30,
+      attendeeNames: suggestion.attendees.map((id) => names.get(id) ?? 'Unknown'),
+    };
+    // The dialog adds the session to SessionService itself, so the list updates.
+    this.dialog.open(SessionForm, { data, ariaLabelledBy: 'session-form-title' });
   }
 
   protected goToThisWeek(): void {

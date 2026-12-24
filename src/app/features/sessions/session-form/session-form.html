@@ -1,0 +1,34 @@
+<form class="form dialog" [formGroup]="form" (ngSubmit)="save()" novalidate aria-labelledby="session-form-title">
+  <h2 id="session-form-title">Schedule a session</h2>
+  <p class="when">
+    {{ data.start | date: 'EEEE d MMMM' }}, {{ data.start | date: 'HH:mm' }}–{{ end | date: 'HH:mm' }}
+  </p>
+  @if (data.attendeeNames.length) {
+    <p class="field__hint">Free then: {{ data.attendeeNames.join(', ') }}</p>
+  }
+
+  <div class="field">
+    <label for="sf-topic">Topic</label>
+    <input id="sf-topic" formControlName="topic" autocomplete="off" cdkFocusInitial
+           placeholder="e.g. Past exam, chapter 4"
+           [attr.aria-invalid]="form.controls.topic.touched && form.controls.topic.invalid"
+           aria-describedby="sf-topic-error" />
+    @if (form.controls.topic.touched && form.controls.topic.invalid) {
+      <span id="sf-topic-error" class="field__error">Enter a topic (max 120 characters).</span>
+    }
+  </div>
+
+  <div class="field">
+    <label for="sf-location">Location <span class="optional">(optional)</span></label>
+    <input id="sf-location" formControlName="location" autocomplete="off" placeholder="e.g. Library, room 2 or Discord" />
+  </div>
+
+  @if (error(); as message) {
+    <p role="alert" class="form-error">{{ message }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="btn-ghost" (click)="cancel()">Cancel</button>
+    <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Confirm session' }}</button>
+  </div>
+</form>

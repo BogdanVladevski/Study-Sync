@@ -18,3 +18,8 @@ export function countdownLabel(days: number): string {
   if (days === 1) return 'tomorrow';
   return `in ${days} days`;
 }
+
+/** Local calendar date of `d` as `YYYY-MM-DD` (not toISOString, which is UTC). */
+export function toLocalIsoDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}

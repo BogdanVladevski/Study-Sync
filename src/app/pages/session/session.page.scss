@@ -1,0 +1,6 @@
+.back { margin: 0 0 1rem; font-weight: 600; a { text-decoration: none; } }
+.subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.details { max-width: 36rem; display: grid; gap: 1rem; button { justify-self: start; } }
+dl { margin: 0; display: grid; gap: 0.9rem; }
+dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-text-muted); }
+dd { margin: 0.1rem 0 0; font-weight: 600; }

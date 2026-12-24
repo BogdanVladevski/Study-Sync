@@ -1,4 +1,4 @@
-import { addWeeks, dateOfDay, slotIndex, slotLabel, timeLabel, weekStartOf } from './slots';
+import { addWeeks, dateOfDay, slotIndex, slotLabel, slotStartDate, timeLabel, weekStartOf } from './slots';
 
 describe('slot arithmetic', () => {
   it('numbers slots from Monday 00:00 = 0 to Sunday 23:30 = 335', () => {
@@ -36,5 +36,12 @@ describe('week navigation', () => {
 
   it('gives the date of each day in a week', () => {
     expect(dateOfDay('2026-12-28', 6).getDate()).toBe(3); // Sunday 3 Jan
+  });
+});
+
+describe('slotStartDate', () => {
+  it('gives the local date and time a slot starts', () => {
+    const d = slotStartDate('2026-12-14', slotIndex(1, 29)); // Tuesday 14:30
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 15, 14, 30]);
   });
 });

@@ -1,0 +1,10 @@
+.dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  box-shadow: 0 24px 64px rgb(29 26 23 / 25%);
+}
+h2 { margin: 0; font-family: var(--font-display); font-size: 1.5rem; }
+.when { margin: 0; font-weight: 700; color: var(--c-primary); }
+.actions { display: flex; justify-content: flex-end; gap: 0.5rem; }

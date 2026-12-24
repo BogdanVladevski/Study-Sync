@@ -1,3 +1,5 @@
+@use '@angular/cdk' as cdk; // must come first: Sass requires @use before other rules
+
 /* Global base styles + design tokens. Component styles live next to each component.
  *
  * Colours follow the UACS brand (taken from uacs.edu.mk's stylesheet):
@@ -216,3 +218,7 @@ label { font-weight: 600; font-size: 0.9rem; }
 }
 
 .btn-small { padding: 0.35rem 0.85rem; font-size: 0.82rem; }
+
+/* ---- CDK overlay (dialogs) --------------------------------------------- */
+@include cdk.overlay();
+.cdk-overlay-dark-backdrop { background: rgb(29 26 23 / 45%); }
