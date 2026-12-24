@@ -37,6 +37,7 @@ declare
   member_b uuid;
   member_c uuid;
   sid uuid;
+  eg uuid;
   n int;
   wk constant date := '2026-12-14'; -- a Monday
 begin
@@ -124,6 +125,31 @@ begin
   exception when insufficient_privilege then null;
   end;
   raise notice 'PASS: B can read RSVPs and answer for themselves, but not change A''s';
+
+  -- Example group: my own copy, made-up members nobody can edit ------------
+  perform pg_temp.act_as(a);
+  eg := public.create_example_group('You', date_trunc('week', current_date)::date, 'Europe/Skopje');
+  if public.create_example_group('You', date_trunc('week', current_date)::date, 'Europe/Skopje') <> eg then
+    raise exception 'FAIL: a second call created a second example group';
+  end if;
+  select count(*) into n from public.members where group_id = eg and is_example;
+  if n <> 8 then raise exception 'FAIL: expected 8 example members, got %', n; end if;
+
+  update public.availability set slots = '{}'
+  where member_id in (select id from public.members where group_id = eg and is_example);
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL: A edited an example member''s availability'; end if;
+
+  begin
+    insert into public.members (group_id, user_id, display_name, is_example) values (eg, null, 'Fake', true);
+    raise exception 'FAIL: A inserted a member without a user';
+  exception when insufficient_privilege then null;
+  end;
+
+  perform pg_temp.act_as(b);
+  select count(*) into n from public.members where group_id = eg;
+  if n <> 0 then raise exception 'FAIL: B can see A''s example group'; end if;
+  raise notice 'PASS: example group is per user, created once, and its made-up members are read-only';
 
   -- A's data is untouched ------------------------------------------------------
   perform pg_temp.act_as(a);
